@@ -1,6 +1,27 @@
 $ErrorActionPreference = "Stop"
 $Base = Split-Path -Parent $MyInvocation.MyCommand.Path
-$TunnelClient = "C:\Users\PC-Admin\AppData\Local\OpenAI\TunnelClient\tunnel-client.exe"
+function Resolve-TunnelClient {
+    $Command = Get-Command "tunnel-client.exe" -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+
+    if (-not $Command) {
+        $Command = Get-Command "tunnel-client" -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+    }
+
+    if ($Command -and $Command.Source -and (Test-Path $Command.Source)) {
+        return $Command.Source
+    }
+
+    $DefaultPath = Join-Path $env:LOCALAPPDATA "OpenAI\TunnelClient\tunnel-client.exe"
+    if (Test-Path $DefaultPath) {
+        return $DefaultPath
+    }
+
+    throw "tunnel-client.exe was not found on PATH or at: $DefaultPath"
+}
+
+$TunnelClient = Resolve-TunnelClient
 $KeyFile = Join-Path $Base ".control-plane-key"
 
 if (-not (Test-Path $TunnelClient)) {
