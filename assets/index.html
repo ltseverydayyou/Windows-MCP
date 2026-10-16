@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'">
+<title>Windows MCP Manager</title>
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="manager.css">
+<script src="app.js" defer></script>
+</head>
+<body class="dashboard-density-compact">
+<nav class="topbar">
+  <div class="topbar-left"><div class="topbar-client-selector brand"><img src="windows-mcp.svg" alt=""><span class="client-selector-name">Windows MCP</span></div></div>
+  <div class="topbar-center"><span class="topbar-section" id="topSection">Server</span></div>
+  <div class="topbar-right"><span class="status-tag"><span class="status-dot" id="topDot"></span><span id="topState">Connecting to manager</span></span><span class="version" id="version">v1.0.0</span></div>
+</nav>
+<div class="layout">
+<aside class="sidebar">
+  <nav class="sidebar-nav">
+    <button class="sidebar-item sidebar-item--active" data-view="server"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8m-4-5v5"/></svg>Server</button>
+    <button class="sidebar-item" data-view="setup"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>Setup</button>
+    <button class="sidebar-item" data-view="tunnel"><svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></svg>ChatGPT Tunnel</button>
+    <button class="sidebar-item" data-view="permissions"><svg viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>Permissions</button>
+    <button class="sidebar-item" data-view="tools"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7m-3-17-2 20"/></svg>Tools <span class="nav-count">70</span></button>
+    <button class="sidebar-item" data-view="logs"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Logs</button>
+    <button class="sidebar-item" data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><rect x="7" y="4" width="4" height="6" rx="1"/><rect x="14" y="14" width="4" height="6" rx="1"/></svg>Settings</button>
+  </nav>
+  <div class="sidebar-footer"><div class="sidebar-footer-row"><span class="sidebar-uptime" id="uptime">00:00:00</span><button class="text-button" data-link="gitlab">GitLab ↗</button></div><div class="sidebar-credit">Windows MCP · v1.0.0</div></div>
+</aside>
+<main class="main-content">
+  <div class="restart-banner hidden" id="restartBanner"><span>Restart the tunnel to apply your permission changes.</span><button class="button small primary" data-op="restart">Restart</button></div>
+  <div class="operation-banner hidden" id="operationBanner"><span class="spinner"></span><span id="operationText">Working…</span></div>
+
+  <section class="view active" id="view-server">
+    <div class="hero"><div><div class="eyebrow">YOUR PC, CONNECTED</div><h1>Windows MCP</h1><p class="subtitle">Manage your Windows tools and secure ChatGPT connection.</p></div><span class="status-tag" id="privilegeTag">Standard privileges</span></div>
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-label">TUNNEL</div><div class="stat-value" id="serverState">Stopped</div><div class="stat-note" id="serverStateNote">Start your secure connection</div></div>
+      <div class="stat"><div class="stat-label">MCP TOOLS</div><div class="stat-value accent">70</div><div class="stat-note">Desktop, files, commands & more</div></div>
+      <div class="stat"><div class="stat-label">CREDENTIAL</div><div class="stat-value" id="keyState">Not set</div><div class="stat-note" id="keyStorage">Set up in ChatGPT Tunnel</div></div>
+      <div class="stat"><div class="stat-label">ACCESS</div><div class="stat-value" id="scopeState">Selected folders</div><div class="stat-note" id="scopeNote">Your Windows account permissions</div></div>
+    </div>
+    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Connection controls</h2><p class="subtitle">Start, check, or restart the connection managed by this app.</p></div><span class="badge" id="readyBadge">OFFLINE</span></div><div class="action-grid"><button class="button primary" data-op="start">Start tunnel</button><button class="button" data-op="doctor">Run diagnostics</button><button class="button" data-op="restart">Restart</button><button class="button danger" data-action="stop">Stop</button></div><div class="inline-error hidden" id="runtimeError"></div></div><div class="settings-card-footer"><span class="settings-card-footer-hint" id="connectionHint">Configure your tunnel and key before connecting.</span><button class="text-button" data-nav="tunnel">Open setup →</button></div></div>
+    <div class="two-col"><div class="settings-card"><div class="settings-card-body"><h2>Ready for everyday work</h2><div class="feature-list"><span>Files, ZIPs & binary transfers</span><span>PowerShell & background jobs</span><span>Desktop, windows & UI Automation</span><span>Git, networks & Windows diagnostics</span></div><button class="text-button" data-nav="tools">Browse all 70 tools →</button></div></div><div class="settings-card"><div class="settings-card-body"><h2>Your access choices</h2><p class="subtitle">Control allowed folders, file writes, desktop input, screenshots, clipboard, and commands.</p><div class="access-summary" id="accessSummary"></div><button class="text-button" data-nav="permissions">Manage permissions →</button></div></div></div>
+    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><h2>Recent activity</h2><button class="text-button" data-nav="logs">View logs →</button></div><div class="activity" id="recentLogs"><div class="empty">No activity yet.</div></div></div></div>
+  </section>
+
+  <section class="view" id="view-setup">
+    <div class="hero"><div><h1>Setup</h1><p class="subtitle">Everything needed to run your Windows MCP connection.</p></div><button class="button primary" data-op="install">Install all required</button></div>
+    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Windows MCP runtime</h2><p class="subtitle">All 70 tools are included in the portable Windows package.</p></div><span class="badge good" id="runtimeBadge">BUNDLED</span></div><div class="path-box" id="runtimePath">Checking runtime…</div></div><div class="settings-card-footer"><span class="settings-card-footer-hint">The release package runs without installing Python.</span><button class="button small" data-op="preflight">Check runtime</button></div></div>
+    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>OpenAI tunnel client</h2><p class="subtitle">Connect privately over outbound HTTPS.</p></div><span class="badge" id="tunnelBadge">CHECKING</span></div><div class="settings-field"><label for="tunnelPath">Tunnel client executable</label><div class="field-row"><input id="tunnelPath" placeholder="Choose an existing tunnel-client.exe or install it"><button class="button" id="browseTunnel">Browse</button><button class="button" id="saveTunnelPath">Save</button></div></div></div><div class="settings-card-footer"><span class="settings-card-footer-hint">Downloads use OpenAI's official release and verify its SHA-256.</span><button class="button small" data-op="update_tunnel">Install / update client</button></div></div>
+    <div class="settings-card"><div class="settings-card-body"><h2>Existing PC MCP setup</h2><p class="subtitle">Bring your allowed folders and compatible tunnel settings into this manager.</p><label class="check-row"><input type="checkbox" id="importKey">Also import the existing encrypted runtime key into this session</label><button class="button" id="importExisting">Import existing setup</button></div><div class="settings-card-footer"><span class="settings-card-footer-hint">This manager uses its own profile folder and only stops processes it starts.</span></div></div>
+    <div class="settings-card"><div class="settings-card-body"><h2>Windows web runtime</h2><p class="subtitle">This interface runs with Microsoft Edge WebView2.</p><button class="text-button" data-link="webview">Official WebView2 download →</button></div></div>
+  </section>
+
+  <section class="view" id="view-tunnel">
+    <div class="hero"><div><h1>ChatGPT Tunnel</h1><p class="subtitle">Set up the private connection to your Windows MCP server.</p></div><button class="button" data-link="docs">Setup guide ↗</button></div>
+    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><h2>Tunnel identity</h2><button class="text-button" data-link="tunnels">Open Platform tunnels ↗</button></div><div class="settings-control-grid"><div class="settings-field"><label for="tunnelId">Tunnel ID</label><input id="tunnelId" placeholder="tunnel_…" autocomplete="off" spellcheck="false"></div><div class="settings-field"><label for="profile">Local profile name</label><input id="profile" value="windows-mcp" autocomplete="off" spellcheck="false"></div></div></div><div class="settings-card-footer"><span class="settings-card-footer-hint">Use the tunnel associated with your ChatGPT workspace.</span><button class="button small primary" id="saveIdentity">Save identity</button></div></div>
+    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Runtime API key</h2><p class="subtitle">Use a restricted OpenAI key with Tunnels Read + Use.</p></div><span class="badge" id="keyBadge">NOT SET</span></div><div class="settings-field"><label for="apiKey">Runtime key</label><div class="field-row"><input id="apiKey" type="password" placeholder="Enter your runtime API key" autocomplete="off" spellcheck="false"><button class="button" id="setKey">Set key</button></div></div><label class="check-row"><input type="checkbox" id="rememberKey">Remember securely for this Windows user</label><p class="field-note">Off by default. Otherwise the key stays in memory for this session. Remembered keys use Windows encryption.</p></div><div class="settings-card-footer"><button class="text-button" data-link="keys">Manage API keys ↗</button><button class="button small danger" id="clearKey">Remove key</button></div></div>
+    <div class="settings-card"><div class="settings-card-body"><h2>Connect</h2><div class="action-grid"><button class="button" data-op="configure">Configure profile</button><button class="button" data-op="doctor">Run diagnostics</button><button class="button primary" data-op="start">Start tunnel</button><button class="button" data-link="health" id="healthButton">Open tunnel status</button></div><ol class="steps"><li>Save your tunnel ID and set the runtime key above.</li><li>Configure the profile, run diagnostics, and start the tunnel.</li><li>In ChatGPT, add a custom MCP server and choose <strong>Tunnel</strong>.</li><li>Select the same tunnel and refresh its tool list.</li></ol></div></div>
+    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Other MCP clients</h2><p class="subtitle">Use the server directly over stdio on this PC.</p></div><button class="button small" id="copyStdio">Copy config</button></div><pre class="config-preview" id="stdioPreview"></pre></div></div>
+  </section>
+
+  <section class="view" id="view-permissions">
+    <div class="hero"><div><h1>Permissions</h1><p class="subtitle">Choose what this Windows MCP server can do.</p></div><button class="button primary" id="savePermissions">Save permissions</button></div>
+    <div class="settings-card admin-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Administrator privileges</h2><p class="subtitle">Optional. Standard Windows privileges are the default.</p></div><span class="badge" id="adminBadge">OFF</span></div><label class="settings-toggle-row"><span><strong>Request administrator mode on launch</strong><small>Windows will show its normal UAC prompt.</small></span><span class="toggle-switch"><input type="checkbox" id="adminMode"><span class="toggle-track"><span class="toggle-thumb"></span></span></span></label><div class="admin-actions"><button class="button" id="runAdmin">Relaunch as administrator</button><span class="field-note" id="adminNote">A session-only API key must be entered again after relaunch.</span></div></div></div>
+    <div class="settings-card"><div class="settings-card-body"><h2>File access</h2><label class="settings-toggle-row"><span><strong>Allow all filesystem locations</strong><small>Windows access rights still apply.</small></span><span class="toggle-switch"><input type="checkbox" id="allFiles"><span class="toggle-track"><span class="toggle-thumb"></span></span></span></label><div class="settings-field"><label for="allowedRoots">Allowed folders</label><textarea id="allowedRoots" rows="4" spellcheck="false"></textarea><span class="field-note">One absolute folder per line. Used when all-files access is off.</span></div><button class="button small" id="addFolder">Add folder</button></div></div>
+    <div class="settings-card"><div class="settings-card-body"><h2>Tool access</h2><p class="subtitle">Disabled capabilities reject MCP calls. Restart the tunnel after changing these settings.</p><div class="permission-list" id="permissionsList"></div></div></div>
+  </section>
+
+  <section class="view" id="view-tools">
+    <div class="hero"><div><h1>Tools</h1><p class="subtitle">The complete Windows MCP tool catalog.</p></div><span class="badge good">70 TOOLS</span></div>
+    <div class="tool-filters"><input id="toolSearch" placeholder="Search tools, descriptions, or categories…"><select id="toolCategory"><option value="all">All categories</option><option>Files</option><option>Commands</option><option>Desktop</option><option>UI Automation</option><option>Git</option><option>Network</option><option>System</option></select><span class="muted" id="toolCount">70 tools</span></div><div id="toolsList" class="tool-list"></div>
+  </section>
+
+  <section class="view" id="view-logs">
+    <div class="hero"><div><h1>Logs</h1><p class="subtitle">Connection activity and setup results. Runtime keys are redacted.</p></div><div class="field-row"><button class="button" id="exportLogs">Export diagnostics</button><button class="button" id="clearLogs">Clear</button></div></div>
+    <div class="terminal-card"><div class="terminal-toolbar"><span><span class="status-dot" id="logDot"></span> Live output</span><label class="check-row"><input type="checkbox" id="followLogs" checked>Follow</label></div><pre class="terminal-output" id="logOutput"></pre></div><div class="footer-actions"><button class="text-button" data-action="open_logs">Open log folder ↗</button><button class="text-button" data-action="open_exports">Open exports ↗</button></div>
+  </section>
+
+  <section class="view" id="view-settings">
+    <div class="hero"><div><h1>Settings</h1><p class="subtitle">Appearance, startup, and connection behavior.</p></div><button class="button primary" id="savePreferences">Save settings</button></div>
+    <div class="settings-card"><div class="settings-card-body"><h2>Appearance</h2><div class="settings-control-grid"><div class="settings-field"><label for="theme">Theme</label><select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></div><div class="settings-field"><label for="accent">Accent color</label><div class="color-row"><input id="accent" type="color" value="#3b82f6"><div class="swatches"><button data-color="#3b82f6" style="--swatch:#3b82f6" aria-label="Blue"></button><button data-color="#8b5cf6" style="--swatch:#8b5cf6" aria-label="Purple"></button><button data-color="#22c55e" style="--swatch:#22c55e" aria-label="Green"></button><button data-color="#f59e0b" style="--swatch:#f59e0b" aria-label="Amber"></button><button data-color="#ef4444" style="--swatch:#ef4444" aria-label="Red"></button></div></div></div></div><div class="settings-toggle-grid"><label class="check-row"><input id="compact" type="checkbox" checked>Compact layout</label><label class="check-row"><input id="motion" type="checkbox" checked>Interface animations</label></div></div></div>
+    <div class="settings-card"><div class="settings-card-body"><h2>Connection behavior</h2><label class="settings-toggle-row"><span><strong>Reconnect automatically</strong><small>Retry if this manager's tunnel process exits.</small></span><span class="toggle-switch"><input id="autoReconnect" type="checkbox" checked><span class="toggle-track"><span class="toggle-thumb"></span></span></span></label><label class="settings-toggle-row"><span><strong>Start tunnel when the app opens</strong><small>Needs a remembered runtime key.</small></span><span class="toggle-switch"><input id="autoStart" type="checkbox"><span class="toggle-track"><span class="toggle-thumb"></span></span></span></label><label class="settings-toggle-row"><span><strong>Open manager when I sign in to Windows</strong><small>Off by default. Starts minimized for this Windows user.</small></span><span class="toggle-switch"><input id="runAtLogin" type="checkbox"><span class="toggle-track"><span class="toggle-thumb"></span></span></span></label><p class="field-note">Closing the app stops its own tunnel and child processes.</p></div></div>
+    <div class="settings-card"><div class="settings-card-body"><h2>Application data</h2><div class="path-box" id="dataPath"></div><div class="footer-actions"><button class="text-button" data-action="open_data">Open folder ↗</button><button class="text-button" data-link="release">Open latest release ↗</button></div></div></div>
+  </section>
+</main>
+</div>
+<div id="toasts" class="toast-host" role="status" aria-live="polite"></div>
+<div id="bridgeError" class="bridge-error hidden">The desktop bridge is unavailable. Open this UI through WindowsMCP.exe.</div>
+</body>
+</html>

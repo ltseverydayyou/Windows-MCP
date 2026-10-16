@@ -1,0 +1,121 @@
+# Windows MCP
+
+A Windows desktop manager and MCP server with **70 tools**, a secure OpenAI tunnel connection, encrypted credential storage, and configurable permissions.
+
+The manager uses the same dark sidebar, cards, typography, and accent styling as the Roblox MCP Bridge manager. This is a fresh GitLab project with its own history.
+
+![Windows MCP Manager](docs/manager.png)
+
+## Download and run
+
+1. Download `Windows-MCP-1.0.0-win-x64.zip` from [Releases](https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases).
+2. Extract the complete `Windows-MCP` folder.
+3. Open `WindowsMCP.exe`.
+4. In **Setup**, click **Install all required** to check the bundled server and prepare the tunnel client.
+5. Open **ChatGPT Tunnel**, save your tunnel ID, and enter your runtime API key.
+6. Configure the profile, run diagnostics, and start the tunnel.
+
+The Windows package includes Python, all MCP dependencies, the desktop UI, the official checksum-verified OpenAI tunnel client, and a Microsoft-signed WebView2 bootstrapper. You do not need a separate Python installation. Internet access is needed for the tunnel and, if missing, the WebView2 runtime installation.
+
+Requires **Windows 10 or 11, x64**. Keep the executable, `_internal`, and `server` folders together.
+
+## What the app manages
+
+| Tab | Controls |
+| --- | --- |
+| Server | Connection readiness, runtime controls, key status, access scope, recent activity |
+| Setup | Runtime preflight, tunnel installation/update, executable picker, import of an existing PC MCP setup |
+| ChatGPT Tunnel | Tunnel ID, separate local profile, masked API-key entry, diagnostics, connection, local stdio config |
+| Permissions | Allowed folders, all-files option, individual capability switches, optional administrator mode |
+| Tools | Searchable catalog of all 70 tools and their argument schemas |
+| Logs | Bounded live output, credential redaction, diagnostic export |
+| Settings | Accent color, dark/light theme, density, animations, reconnection, optional startup |
+
+Accent changes apply throughout the UI and persist across launches. Closing the manager stops the tunnel and child processes it owns.
+
+## OpenAI tunnel setup
+
+Create a tunnel in [OpenAI Platform tunnel settings](https://platform.openai.com/settings/organization/tunnels), associated with the ChatGPT workspace where you will use it. Use a restricted runtime API key with **Tunnels Read + Use**. Enter the key through the app's masked input.
+
+When the tunnel is ready, add a custom MCP server in ChatGPT, choose **Tunnel**, and select the same tunnel ID. Refresh the tool catalog after changes.
+
+The app uses the official `tunnel-client init`, `doctor`, and `run` commands. Its health listener binds to a random loopback port, avoiding the common port-8080 collision. The local tunnel status UI is available from the app.
+
+See the [official Secure MCP Tunnel documentation](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) for workspace association, permissions, and current connection steps.
+
+## API keys
+
+- Keys stay in memory by default.
+- **Remember securely** is optional and defaults to OFF. It uses Windows DPAPI for the current Windows user and an access-controlled local file.
+- Keys are supplied to the tunnel through its environment reference, never as command-line arguments or literal profile values.
+- Status responses, logs, stdio client configs, and diagnostic exports do not include the runtime key.
+- Keys and machine-specific settings live under `%LOCALAPPDATA%\WindowsMCP`, outside the repository.
+- Local commands launched through MCP do not inherit the tunnel control-plane key.
+
+## Windows permissions
+
+**Administrator mode defaults to OFF.** The executable uses an `asInvoker` manifest. Administrator relaunch uses the normal Windows UAC prompt; the manager does not bypass elevation.
+
+Filesystem access initially covers your user folder. You can add allowed folders or enable all-files access. Windows account permissions continue to apply.
+
+Separate switches control filesystem tools, file changes, shell/program execution, desktop input, UI Automation, screenshots, clipboard, network diagnostics, Git inspection, and service control. Disabled tools reject MCP calls with a permission error. Restart the manager's tunnel to apply a changed runtime policy.
+
+Turning off an administrator-launch preference takes effect on the next normal launch. A session-only API key must be re-entered after an elevated relaunch. Starting the manager at Windows sign-in and automatically starting its tunnel also default to OFF.
+
+## Existing PC MCP setup
+
+**Import existing setup** can copy compatible allowed folders and tunnel settings from `%LOCALAPPDATA%\OpenAI\pc-mcp`. A separate checkbox optionally imports the existing encrypted key into the current session. The manager uses its own profile folder and does not take ownership of another running tunnel. Stop an older connection yourself before reusing its tunnel ID here.
+
+## Local stdio clients
+
+Use **Other MCP clients → Copy config** in the Tunnel tab. The copied JSON contains the bundled `WindowsMcpServer.exe` command and `WINDOWS_MCP_HOME`, without the OpenAI runtime key. Local stdio operation does not need an OpenAI tunnel.
+
+## Tool capabilities
+
+- Files: listings, metadata, name/content search, atomic writes and patches, copying/moving, binary chunks, hashes, ZIPs, log tails, and Recycle Bin operations.
+- Commands: PowerShell, direct executables, managed background jobs, incremental output, stdin, cancellation, and process inspection/control.
+- Desktop: windows, monitors, coordinate-aware screenshots, mouse/keyboard, clipboard, and default file/folder opening.
+- UI Automation: bounded inspection, selectors, waits, text reading, clicking, value editing, expanding/collapsing, and scrolling into view.
+- Diagnostics: CPU/memory/disks, applications, services, event logs, adapters, connections, and TCP checks.
+- Git: local branch/status, staged/unstaged diffs, and commit history.
+
+Background job output uses byte offsets and bounded retained buffers. Cancelling or timing out a managed job terminates its process tree. Use `start_process` for independent GUI applications.
+
+File edits can validate the original SHA-256 and exact replacement counts before atomic publication. Directory moves reject self/overlapping destinations. ZIP extraction validates entries before publishing a new directory. Recycle operations refuse a permanent-delete fallback when recycling is disabled.
+
+Some OS operations require administrator rights. UI Automation depends on what the target application exposes. Screenshot window captures use the visible screen rectangle. Exact hash checks reduce conflicting edits but are not an exclusive filesystem lock.
+
+## Build on Windows
+
+Install Python 3.12 for development, then run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
+```
+
+The build installs dependencies, runs the Windows integration tests, prepares official dependency assets, builds the GUI and server executables with PyInstaller, verifies the frozen server, and creates a portable ZIP plus `SHA256SUMS.txt` in `dist`.
+
+To work from source:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+.\.venv\Scripts\python.exe scripts\prepare-assets.py
+.\.venv\Scripts\python.exe manager_entry.py
+```
+
+Run tests:
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -v
+```
+
+The tests exercise the MCP protocol, permission denial, process-tree cleanup, Unicode, file transfers, edits, ZIP handling, configuration validation, credential encryption/redaction, and default privilege settings. Temporary files and a temporary Git repository are used.
+
+The GitLab build job is manual and requires a Windows runner tagged `windows`; release binaries can also be built on a local Windows PC.
+
+## Project files
+
+`runtime/` contains the MCP server and tool permissions. `manager/` implements the desktop backend. `assets/` contains the UI. `scripts/` builds the Windows package. `tests/` contains the Windows integration suite.
+
+User configuration, credentials, local profiles, logs, build outputs, and dependency executables are excluded from Git. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for UI and dependency attribution.

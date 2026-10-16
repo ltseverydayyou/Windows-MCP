@@ -1,0 +1,17 @@
+stages:
+  - build
+
+windows-package:
+  stage: build
+  tags:
+    - windows
+  when: manual
+  allow_failure: true
+  script:
+    - powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1
+  artifacts:
+    name: Windows-MCP-$CI_COMMIT_REF_SLUG
+    expire_in: 30 days
+    paths:
+      - dist/Windows-MCP-*-win-x64.zip
+      - dist/SHA256SUMS.txt

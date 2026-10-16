@@ -1,0 +1,7 @@
+mcp[cli]>=2.1.0,<3
+psutil>=6.0.0,<8
+Pillow>=11.2.0,<13
+pywinauto>=0.6.9,<0.7
+pywin32>=306,<400
+pywebview>=6.0,<7
+PyYAML>=6.0.2,<7
