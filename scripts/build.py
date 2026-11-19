@@ -37,7 +37,7 @@ def prepare_catalog():
         result = subprocess.run([sys.executable, str(ROOT / "runtime" / "server.py"), "--self-test"], cwd=ROOT,
                                 env=env, capture_output=True, text=True, encoding="utf-8", check=True)
     report = json.loads(result.stdout)
-    assert report["tool_count"] == 70
+    assert report["tool_count"] == 76
     (ROOT / "assets" / "catalog.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
 
@@ -54,7 +54,7 @@ def build():
               "--hidden-import", "win32timezone", "--copy-metadata", "psutil", "--copy-metadata", "Pillow",
               "--copy-metadata", "pywin32"]
     run([*common, "--name", "WindowsMcpServer", "--console", "--paths", "runtime", "--collect-submodules", "mcp",
-         "--collect-submodules", "mcp_types", "--collect-all", "pywinauto", "--collect-submodules", "win32com", "runtime/server.py"])
+         "--collect-submodules", "mcp_types", "--collect-all", "av", "--copy-metadata", "av", "--collect-all", "pywinauto", "--collect-submodules", "win32com", "runtime/server.py"])
     run([*common, "--name", "WindowsMCP", "--windowed", "--add-data", "assets;assets", "--collect-all", "webview",
          "--collect-all", "pythonnet", "--collect-all", "clr_loader", "--collect-submodules", "win32com", "--hidden-import", "yaml", "manager_entry.py"])
     package = ROOT / "dist" / "Windows-MCP"
@@ -70,7 +70,7 @@ def build():
         env = {**os.environ, "WINDOWS_MCP_HOME": home, "PYINSTALLER_RESET_ENVIRONMENT": "1"}
         result = subprocess.run([str(package / "server" / "WindowsMcpServer.exe"), "--self-test"], env=env,
                                 capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
-        assert json.loads(result.stdout)["tool_count"] == 70
+        assert json.loads(result.stdout)["tool_count"] == 76
     archive = ROOT / "dist" / f"Windows-MCP-{VERSION}-win-x64.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as output:
         for path in package.rglob("*"):
@@ -78,7 +78,7 @@ def build():
                 output.write(path, Path("Windows-MCP") / path.relative_to(package))
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     (ROOT / "dist" / "SHA256SUMS.txt").write_text(digest + "  " + archive.name + "\n", encoding="utf-8")
-    print(json.dumps({"package": str(package), "archive": str(archive), "sha256": digest, "tool_count": 70}))
+    print(json.dumps({"package": str(package), "archive": str(archive), "sha256": digest, "tool_count": 76}))
 
 
 if __name__ == "__main__":

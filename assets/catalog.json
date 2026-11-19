@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "version": "1.0.0",
-  "tool_count": 70,
+  "version": "1.0.1",
+  "tool_count": 76,
   "tools": [
     {
       "name": "get_system_info",
@@ -2068,6 +2068,344 @@
           "path"
         ],
         "title": "open_pathArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_video",
+      "title": "Inspect video",
+      "description": "Read local video metadata, duration, resolution, average FPS, codec and audio stream count.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "inspect_videoArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_video_frames",
+      "title": "Extract video frames",
+      "description": "Return up to eight timestamped JPEG images from a local video; seek by time or use exact zero-based frame indices (first 3600 frames).",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "start_seconds": {
+            "default": 0,
+            "title": "Start Seconds",
+            "type": "number"
+          },
+          "count": {
+            "default": 4,
+            "title": "Count",
+            "type": "integer"
+          },
+          "interval_seconds": {
+            "default": 0.25,
+            "title": "Interval Seconds",
+            "type": "number"
+          },
+          "frame_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Frame Index"
+          },
+          "frame_step": {
+            "default": 1,
+            "title": "Frame Step",
+            "type": "integer"
+          },
+          "max_width": {
+            "default": 960,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 540,
+            "title": "Max Height",
+            "type": "integer"
+          },
+          "jpeg_quality": {
+            "default": 80,
+            "title": "Jpeg Quality",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "get_video_framesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "capture_screen_video",
+      "title": "Record screen video",
+      "description": "Explicitly record a visible desktop, monitor, window or region to MP4 for up to 30 seconds; no audio. Requires screenshot and file-write permissions.",
+      "input_schema": {
+        "properties": {
+          "save_path": {
+            "title": "Save Path",
+            "type": "string"
+          },
+          "duration_seconds": {
+            "default": 5,
+            "title": "Duration Seconds",
+            "type": "number"
+          },
+          "fps": {
+            "default": 15,
+            "title": "Fps",
+            "type": "integer"
+          },
+          "target": {
+            "default": "desktop",
+            "title": "Target",
+            "type": "string"
+          },
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "monitor_index": {
+            "default": 0,
+            "title": "Monitor Index",
+            "type": "integer"
+          },
+          "x": {
+            "default": 0,
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "default": 0,
+            "title": "Y",
+            "type": "integer"
+          },
+          "width": {
+            "default": 0,
+            "title": "Width",
+            "type": "integer"
+          },
+          "height": {
+            "default": 0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "max_width": {
+            "default": 1280,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 720,
+            "title": "Max Height",
+            "type": "integer"
+          },
+          "overwrite": {
+            "default": false,
+            "title": "Overwrite",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "save_path"
+        ],
+        "title": "capture_screen_videoArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_live_frames",
+      "title": "Capture live frame burst",
+      "description": "Capture up to eight ordered JPEG screen frames with measured timestamps, without saving or starting a persistent stream.",
+      "input_schema": {
+        "properties": {
+          "target": {
+            "default": "desktop",
+            "title": "Target",
+            "type": "string"
+          },
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "monitor_index": {
+            "default": 0,
+            "title": "Monitor Index",
+            "type": "integer"
+          },
+          "x": {
+            "default": 0,
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "default": 0,
+            "title": "Y",
+            "type": "integer"
+          },
+          "width": {
+            "default": 0,
+            "title": "Width",
+            "type": "integer"
+          },
+          "height": {
+            "default": 0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "fps": {
+            "default": 5,
+            "title": "Fps",
+            "type": "number"
+          },
+          "count": {
+            "default": 4,
+            "title": "Count",
+            "type": "integer"
+          },
+          "max_width": {
+            "default": 960,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 540,
+            "title": "Max Height",
+            "type": "integer"
+          },
+          "jpeg_quality": {
+            "default": 80,
+            "title": "Jpeg Quality",
+            "type": "integer"
+          }
+        },
+        "title": "get_live_framesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "detect_motion",
+      "title": "Detect video motion",
+      "description": "Sample a local video and report pixel-change fractions, motion timestamps and bounding boxes.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "start_seconds": {
+            "default": 0,
+            "title": "Start Seconds",
+            "type": "number"
+          },
+          "duration_seconds": {
+            "default": 5,
+            "title": "Duration Seconds",
+            "type": "number"
+          },
+          "sample_fps": {
+            "default": 5,
+            "title": "Sample Fps",
+            "type": "number"
+          },
+          "threshold": {
+            "default": 20,
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "min_changed_fraction": {
+            "default": 0.01,
+            "title": "Min Changed Fraction",
+            "type": "number"
+          },
+          "max_width": {
+            "default": 640,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 360,
+            "title": "Max Height",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "detect_motionArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "compare_frames",
+      "title": "Compare frames",
+      "description": "Compare two local images or timestamped video frames; return difference statistics and optional images and mask.",
+      "input_schema": {
+        "properties": {
+          "path_a": {
+            "title": "Path A",
+            "type": "string"
+          },
+          "path_b": {
+            "default": "",
+            "title": "Path B",
+            "type": "string"
+          },
+          "timestamp_a": {
+            "default": 0,
+            "title": "Timestamp A",
+            "type": "number"
+          },
+          "timestamp_b": {
+            "default": 1,
+            "title": "Timestamp B",
+            "type": "number"
+          },
+          "threshold": {
+            "default": 20,
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "max_width": {
+            "default": 960,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 540,
+            "title": "Max Height",
+            "type": "integer"
+          },
+          "include_images": {
+            "default": true,
+            "title": "Include Images",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path_a"
+        ],
+        "title": "compare_framesArguments",
         "type": "object"
       }
     }

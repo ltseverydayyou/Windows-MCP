@@ -154,16 +154,16 @@ from access import GuardedMCP
 
 mcp = GuardedMCP(
     "windows-mcp",
-    version="1.0.0",
+    version="1.0.1",
     title="Windows PC MCP",
-    description="Windows desktop and UI Automation, reliable file editing and binary transfer, archives, managed background jobs, Git, network diagnostics, and system tools.",
+    description="Windows desktop and UI Automation, reliable file editing and binary transfer, archives, managed background jobs, Git, network diagnostics, video analysis, and system tools.",
     instructions=(
         "Operate only on the user's Windows PC through the declared tools. "
         "Prefer read-only inspection and snapshots before changing files, processes, windows, or UI state. "
         "Use exact paths and window handles. Use UI Automation selectors when possible and pixel input only when needed. "
         "Use start_job and get_job for builds and long commands; output offsets are bytes. "
         "Use get_server_status for available capabilities. Use edit_file with expected_sha256 for concurrent edits. "
-        "Use screenshot coordinate metadata after cropping or resizing. Prefer recycle_path for recoverable deletion. "
+        "Use screenshot coordinate metadata after cropping or resizing. Use get_video_frames for recorded videos and get_live_frames for explicit short live bursts. Screen recording requires an explicit destination; never start capture without a relevant user request. Prefer recycle_path for recoverable deletion. "
         "Treat PowerShell, deletion, overwrites, process termination, mouse/keyboard input, window closing, "
         "and external/network-capable commands as consequential actions."
     ),
@@ -177,7 +177,7 @@ mcp = GuardedMCP(
 def get_system_info() -> dict[str, Any]:
     vm = psutil.virtual_memory()
     return {
-        "server_version": "1.0.0",
+        "server_version": "1.0.1",
         "platform": platform.platform(),
         "system": platform.system(),
         "release": platform.release(),
@@ -1811,13 +1811,16 @@ import tools_v3 as _extras
 
 _extras.register(mcp, sys.modules[__name__])
 
+import video as _video
+_video.register(mcp, sys.modules[__name__])
+
 
 if __name__ == "__main__":
     if "--self-test" in sys.argv:
         import asyncio
         async def report():
             items = await mcp.list_tools()
-            print(json.dumps({"ok": True, "version": "1.0.0", "tool_count": len(items),
+            print(json.dumps({"ok": True, "version": "1.0.1", "tool_count": len(items),
                               "tools": [{"name": item.name, "title": item.title, "description": item.description,
                                          "input_schema": item.input_schema} for item in items]}, ensure_ascii=True))
         asyncio.run(report())

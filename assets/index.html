@@ -13,7 +13,7 @@
 <nav class="topbar">
   <div class="topbar-left"><div class="topbar-client-selector brand"><img src="windows-mcp.svg" alt=""><span class="client-selector-name">Windows MCP</span></div></div>
   <div class="topbar-center"><span class="topbar-section" id="topSection">Server</span></div>
-  <div class="topbar-right"><span class="status-tag"><span class="status-dot" id="topDot"></span><span id="topState">Connecting to manager</span></span><span class="version" id="version">v1.0.0</span></div>
+  <div class="topbar-right"><span class="status-tag"><span class="status-dot" id="topDot"></span><span id="topState">Connecting to manager</span></span><span class="version" id="version">v1.0.1</span></div>
 </nav>
 <div class="layout">
 <aside class="sidebar">
@@ -22,11 +22,11 @@
     <button class="sidebar-item" data-view="setup"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>Setup</button>
     <button class="sidebar-item" data-view="tunnel"><svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></svg>ChatGPT Tunnel</button>
     <button class="sidebar-item" data-view="permissions"><svg viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>Permissions</button>
-    <button class="sidebar-item" data-view="tools"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7m-3-17-2 20"/></svg>Tools <span class="nav-count">70</span></button>
+    <button class="sidebar-item" data-view="tools"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7m-3-17-2 20"/></svg>Tools <span class="nav-count">76</span></button>
     <button class="sidebar-item" data-view="logs"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Logs</button>
     <button class="sidebar-item" data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><rect x="7" y="4" width="4" height="6" rx="1"/><rect x="14" y="14" width="4" height="6" rx="1"/></svg>Settings</button>
   </nav>
-  <div class="sidebar-footer"><div class="sidebar-footer-row"><span class="sidebar-uptime" id="uptime">00:00:00</span><button class="text-button" data-link="gitlab">GitLab ↗</button></div><div class="sidebar-credit">Windows MCP · v1.0.0</div></div>
+  <div class="sidebar-footer"><div class="sidebar-footer-row"><span class="sidebar-uptime" id="uptime">00:00:00</span><button class="text-button" data-link="gitlab">GitLab ↗</button></div><div class="sidebar-credit">Windows MCP · v1.0.1</div></div>
 </aside>
 <main class="main-content">
   <div class="restart-banner hidden" id="restartBanner"><span>Restart the tunnel to apply your permission changes.</span><button class="button small primary" data-op="restart">Restart</button></div>
@@ -36,18 +36,18 @@
     <div class="hero"><div><div class="eyebrow">YOUR PC, CONNECTED</div><h1>Windows MCP</h1><p class="subtitle">Manage your Windows tools and secure ChatGPT connection.</p></div><span class="status-tag" id="privilegeTag">Standard privileges</span></div>
     <div class="stat-grid">
       <div class="stat"><div class="stat-label">TUNNEL</div><div class="stat-value" id="serverState">Stopped</div><div class="stat-note" id="serverStateNote">Start your secure connection</div></div>
-      <div class="stat"><div class="stat-label">MCP TOOLS</div><div class="stat-value accent">70</div><div class="stat-note">Desktop, files, commands & more</div></div>
+      <div class="stat"><div class="stat-label">MCP TOOLS</div><div class="stat-value accent">76</div><div class="stat-note">Desktop, files, commands & more</div></div>
       <div class="stat"><div class="stat-label">CREDENTIAL</div><div class="stat-value" id="keyState">Not set</div><div class="stat-note" id="keyStorage">Set up in ChatGPT Tunnel</div></div>
       <div class="stat"><div class="stat-label">ACCESS</div><div class="stat-value" id="scopeState">Selected folders</div><div class="stat-note" id="scopeNote">Your Windows account permissions</div></div>
     </div>
     <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Connection controls</h2><p class="subtitle">Start, check, or restart the connection managed by this app.</p></div><span class="badge" id="readyBadge">OFFLINE</span></div><div class="action-grid"><button class="button primary" data-op="start">Start tunnel</button><button class="button" data-op="doctor">Run diagnostics</button><button class="button" data-op="restart">Restart</button><button class="button danger" data-action="stop">Stop</button></div><div class="inline-error hidden" id="runtimeError"></div></div><div class="settings-card-footer"><span class="settings-card-footer-hint" id="connectionHint">Configure your tunnel and key before connecting.</span><button class="text-button" data-nav="tunnel">Open setup →</button></div></div>
-    <div class="two-col"><div class="settings-card"><div class="settings-card-body"><h2>Ready for everyday work</h2><div class="feature-list"><span>Files, ZIPs & binary transfers</span><span>PowerShell & background jobs</span><span>Desktop, windows & UI Automation</span><span>Git, networks & Windows diagnostics</span></div><button class="text-button" data-nav="tools">Browse all 70 tools →</button></div></div><div class="settings-card"><div class="settings-card-body"><h2>Your access choices</h2><p class="subtitle">Control allowed folders, file writes, desktop input, screenshots, clipboard, and commands.</p><div class="access-summary" id="accessSummary"></div><button class="text-button" data-nav="permissions">Manage permissions →</button></div></div></div>
+    <div class="two-col"><div class="settings-card"><div class="settings-card-body"><h2>Ready for everyday work</h2><div class="feature-list"><span>Files, ZIPs & binary transfers</span><span>PowerShell & background jobs</span><span>Desktop, windows & UI Automation</span><span>Git, networks & Windows diagnostics</span><span>Video inspection, recording & motion analysis</span></div><button class="text-button" data-nav="tools">Browse all 76 tools →</button></div></div><div class="settings-card"><div class="settings-card-body"><h2>Your access choices</h2><p class="subtitle">Control allowed folders, file writes, desktop input, screenshots, clipboard, and commands.</p><div class="access-summary" id="accessSummary"></div><button class="text-button" data-nav="permissions">Manage permissions →</button></div></div></div>
     <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><h2>Recent activity</h2><button class="text-button" data-nav="logs">View logs →</button></div><div class="activity" id="recentLogs"><div class="empty">No activity yet.</div></div></div></div>
   </section>
 
   <section class="view" id="view-setup">
     <div class="hero"><div><h1>Setup</h1><p class="subtitle">Everything needed to run your Windows MCP connection.</p></div><button class="button primary" data-op="install">Install all required</button></div>
-    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Windows MCP runtime</h2><p class="subtitle">All 70 tools are included in the portable Windows package.</p></div><span class="badge good" id="runtimeBadge">BUNDLED</span></div><div class="path-box" id="runtimePath">Checking runtime…</div></div><div class="settings-card-footer"><span class="settings-card-footer-hint">The release package runs without installing Python.</span><button class="button small" data-op="preflight">Check runtime</button></div></div>
+    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Windows MCP runtime</h2><p class="subtitle">All 76 tools are included in the portable Windows package.</p></div><span class="badge good" id="runtimeBadge">BUNDLED</span></div><div class="path-box" id="runtimePath">Checking runtime…</div></div><div class="settings-card-footer"><span class="settings-card-footer-hint">The release package runs without installing Python.</span><button class="button small" data-op="preflight">Check runtime</button></div></div>
     <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>OpenAI tunnel client</h2><p class="subtitle">Connect privately over outbound HTTPS.</p></div><span class="badge" id="tunnelBadge">CHECKING</span></div><div class="settings-field"><label for="tunnelPath">Tunnel client executable</label><div class="field-row"><input id="tunnelPath" placeholder="Choose an existing tunnel-client.exe or install it"><button class="button" id="browseTunnel">Browse</button><button class="button" id="saveTunnelPath">Save</button></div></div></div><div class="settings-card-footer"><span class="settings-card-footer-hint">Downloads use OpenAI's official release and verify its SHA-256.</span><button class="button small" data-op="update_tunnel">Install / update client</button></div></div>
     <div class="settings-card"><div class="settings-card-body"><h2>Existing PC MCP setup</h2><p class="subtitle">Bring your allowed folders and compatible tunnel settings into this manager.</p><label class="check-row"><input type="checkbox" id="importKey">Also import the existing encrypted runtime key into this session</label><button class="button" id="importExisting">Import existing setup</button></div><div class="settings-card-footer"><span class="settings-card-footer-hint">This manager uses its own profile folder and only stops processes it starts.</span></div></div>
     <div class="settings-card"><div class="settings-card-body"><h2>Windows web runtime</h2><p class="subtitle">This interface runs with Microsoft Edge WebView2.</p><button class="text-button" data-link="webview">Official WebView2 download →</button></div></div>
@@ -69,8 +69,8 @@
   </section>
 
   <section class="view" id="view-tools">
-    <div class="hero"><div><h1>Tools</h1><p class="subtitle">The complete Windows MCP tool catalog.</p></div><span class="badge good">70 TOOLS</span></div>
-    <div class="tool-filters"><input id="toolSearch" placeholder="Search tools, descriptions, or categories…"><select id="toolCategory"><option value="all">All categories</option><option>Files</option><option>Commands</option><option>Desktop</option><option>UI Automation</option><option>Git</option><option>Network</option><option>System</option></select><span class="muted" id="toolCount">70 tools</span></div><div id="toolsList" class="tool-list"></div>
+    <div class="hero"><div><h1>Tools</h1><p class="subtitle">The complete Windows MCP tool catalog.</p></div><span class="badge good">76 TOOLS</span></div>
+    <div class="tool-filters"><input id="toolSearch" placeholder="Search tools, descriptions, or categories…"><select id="toolCategory"><option value="all">All categories</option><option>Files</option><option>Commands</option><option>Desktop</option><option>Video</option><option>UI Automation</option><option>Git</option><option>Network</option><option>System</option></select><span class="muted" id="toolCount">76 tools</span></div><div id="toolsList" class="tool-list"></div>
   </section>
 
   <section class="view" id="view-logs">

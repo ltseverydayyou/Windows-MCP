@@ -1,6 +1,6 @@
 # Windows MCP
 
-A Windows desktop manager and MCP server with **70 tools**, a secure OpenAI tunnel connection, encrypted credential storage, and configurable permissions.
+A Windows desktop manager and MCP server with **76 tools**, a secure OpenAI tunnel connection, encrypted credential storage, and configurable permissions.
 
 The manager uses the same dark sidebar, cards, typography, and accent styling as the Roblox MCP Bridge manager. This is a fresh GitLab project with its own history.
 
@@ -8,7 +8,7 @@ The manager uses the same dark sidebar, cards, typography, and accent styling as
 
 ## Download and run
 
-1. Download `Windows-MCP-1.0.0-win-x64.zip` from [Releases](https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases).
+1. Download `Windows-MCP-1.0.1-win-x64.zip` from [Releases](https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases).
 2. Extract the complete `Windows-MCP` folder.
 3. Open `WindowsMCP.exe`.
 4. In **Setup**, click **Install all required** to check the bundled server and prepare the tunnel client.
@@ -27,7 +27,7 @@ Requires **Windows 10 or 11, x64**. Keep the executable, `_internal`, and `serve
 | Setup | Runtime preflight, tunnel installation/update, executable picker, import of an existing PC MCP setup |
 | ChatGPT Tunnel | Tunnel ID, separate local profile, masked API-key entry, diagnostics, connection, local stdio config |
 | Permissions | Allowed folders, all-files option, individual capability switches, optional administrator mode |
-| Tools | Searchable catalog of all 70 tools and their argument schemas |
+| Tools | Searchable catalog of all 76 tools and their argument schemas |
 | Logs | Bounded live output, credential redaction, diagnostic export |
 | Settings | Accent color, dark/light theme, density, animations, reconnection, optional startup |
 
@@ -119,3 +119,18 @@ The GitLab build job is manual and requires a Windows runner tagged `windows`; r
 `runtime/` contains the MCP server and tool permissions. `manager/` implements the desktop backend. `assets/` contains the UI. `scripts/` builds the Windows package. `tests/` contains the Windows integration suite.
 
 User configuration, credentials, local profiles, logs, build outputs, and dependency executables are excluded from Git. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for UI and dependency attribution.
+
+## Video and live visual analysis
+
+The portable server bundles PyAV (FFmpeg). No system FFmpeg or OpenCV installation is required. The new **Video** catalog category contains:
+
+| Tool | Example arguments |
+|---|---|
+| inspect_video | `{"path":"C:/Videos/demo.mp4"}` |
+| get_video_frames | `{"path":"C:/Videos/demo.mp4","frame_index":0,"count":8,"frame_step":1}` |
+| capture_screen_video | `{"save_path":"C:/Videos/demo.mp4","target":"foreground","duration_seconds":5,"fps":30}` |
+| get_live_frames | `{"target":"foreground","count":6,"fps":10}` |
+| detect_motion | `{"path":"C:/Videos/demo.mp4","sample_fps":10,"duration_seconds":5}` |
+| compare_frames | `{"path_a":"C:/Videos/demo.mp4","timestamp_a":0,"timestamp_b":1}` |
+
+Video reads respect allowed filesystem roots. Recording requires filesystem, file-write and screen-capture permissions; live bursts require screen-capture permission. Recording is explicit, bounded to 30 seconds, and silent (no audio); its destination directory must already exist. Captures use visible screen pixels: occluded, off-screen, minimized, protected or locked-desktop content is not independently captured. Requested FPS is a target, not guaranteed; recordings report observed FPS and live bursts report measured timestamps. Up to eight JPEG frames per response (3 MB combined); exact frame indices are supported for the first 3,600 frames, with timestamp seeking for longer recordings. Motion is pixel-change detection, not semantic object tracking. No continuous streaming or persistent capture session is started.

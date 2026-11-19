@@ -28,8 +28,12 @@ def required_permissions(name: str) -> list[str]:
         result.extend(["git_enabled", "shell_enabled"])
     if name in {"get_clipboard_text", "set_clipboard_text"}:
         result.append("clipboard_enabled")
-    if name == "take_screenshot":
+    if name in {"take_screenshot", "get_live_frames", "capture_screen_video"}:
         result.append("screenshots_enabled")
+    if name in {"inspect_video", "get_video_frames", "detect_motion", "compare_frames", "capture_screen_video"}:
+        result.append("filesystem_enabled")
+    if name == "capture_screen_video":
+        result.append("file_write_enabled")
     if name == "control_service":
         result.append("service_control_enabled")
     return result

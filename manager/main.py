@@ -97,7 +97,7 @@ def run() -> None:
                     deadline = time.monotonic() + 15
                     while time.monotonic() < deadline:
                         report = window.evaluate_js("window.WindowsMCP ? window.WindowsMCP.inspect() : null")
-                        if report and report.get("connected") and report.get("catalogCount") == 70:
+                        if report and report.get("connected") and report.get("catalogCount") == 76:
                             report["layout_checks"] = window.evaluate_js("window.WindowsMCP.inspectLayouts()")
                             Path(args.ui_test_report).write_text(json.dumps(report, indent=2), encoding="utf-8")
                             return

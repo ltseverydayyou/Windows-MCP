@@ -14,7 +14,7 @@ import win32con
 import win32crypt
 import win32security
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 PERMISSIONS = {"filesystem_enabled": True, "file_write_enabled": True, "shell_enabled": True,
                "desktop_control_enabled": True, "ui_automation_enabled": True, "screenshots_enabled": True,
                "clipboard_enabled": True, "network_enabled": True, "git_enabled": True, "service_control_enabled": True}
