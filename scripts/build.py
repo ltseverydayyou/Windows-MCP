@@ -12,7 +12,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = json.loads((ROOT / "version.json").read_text())["version"]
+RELEASE = json.loads((ROOT / "version.json").read_text())
+VERSION = RELEASE["version"]
+TOOL_COUNT = RELEASE["tool_count"]
 
 
 def run(args):
@@ -37,7 +39,7 @@ def prepare_catalog():
         result = subprocess.run([sys.executable, str(ROOT / "runtime" / "server.py"), "--self-test"], cwd=ROOT,
                                 env=env, capture_output=True, text=True, encoding="utf-8", check=True)
     report = json.loads(result.stdout)
-    assert report["tool_count"] == 76
+    assert report["tool_count"] == TOOL_COUNT and report["version"] == VERSION
     (ROOT / "assets" / "catalog.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
 
@@ -70,7 +72,8 @@ def build():
         env = {**os.environ, "WINDOWS_MCP_HOME": home, "PYINSTALLER_RESET_ENVIRONMENT": "1"}
         result = subprocess.run([str(package / "server" / "WindowsMcpServer.exe"), "--self-test"], env=env,
                                 capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
-        assert json.loads(result.stdout)["tool_count"] == 76
+        report = json.loads(result.stdout)
+        assert report["tool_count"] == TOOL_COUNT and report["version"] == VERSION
     archive = ROOT / "dist" / f"Windows-MCP-{VERSION}-win-x64.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as output:
         for path in package.rglob("*"):
@@ -78,7 +81,7 @@ def build():
                 output.write(path, Path("Windows-MCP") / path.relative_to(package))
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     (ROOT / "dist" / "SHA256SUMS.txt").write_text(digest + "  " + archive.name + "\n", encoding="utf-8")
-    print(json.dumps({"package": str(package), "archive": str(archive), "sha256": digest, "tool_count": 76}))
+    print(json.dumps({"package": str(package), "archive": str(archive), "sha256": digest, "tool_count": TOOL_COUNT}))
 
 
 if __name__ == "__main__":

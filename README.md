@@ -1,6 +1,6 @@
 # Windows MCP
 
-A Windows desktop manager and MCP server with **76 tools**, a secure OpenAI tunnel connection, encrypted credential storage, and configurable permissions.
+A Windows desktop manager and MCP server with **85 tools**, a secure OpenAI tunnel connection, encrypted credential storage, and configurable permissions.
 
 The manager uses the same dark sidebar, cards, typography, and accent styling as the Roblox MCP Bridge manager. This is a fresh GitLab project with its own history.
 
@@ -8,7 +8,7 @@ The manager uses the same dark sidebar, cards, typography, and accent styling as
 
 ## Download and run
 
-1. Download `Windows-MCP-1.0.1-win-x64.zip` from [Releases](https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases).
+1. Download `Windows-MCP-1.1.0-win-x64.zip` from [Releases](https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases).
 2. Extract the complete `Windows-MCP` folder.
 3. Open `WindowsMCP.exe`.
 4. In **Setup**, click **Install all required** to check the bundled server and prepare the tunnel client.
@@ -27,7 +27,7 @@ Requires **Windows 10 or 11, x64**. Keep the executable, `_internal`, and `serve
 | Setup | Runtime preflight, tunnel installation/update, executable picker, import of an existing PC MCP setup |
 | ChatGPT Tunnel | Tunnel ID, separate local profile, masked API-key entry, diagnostics, connection, local stdio config |
 | Permissions | Allowed folders, all-files option, individual capability switches, optional administrator mode |
-| Tools | Searchable catalog of all 76 tools and their argument schemas |
+| Tools | Searchable catalog of all 85 tools and their argument schemas |
 | Logs | Bounded live output, credential redaction, diagnostic export |
 | Settings | Accent color, dark/light theme, density, animations, reconnection, optional startup |
 
@@ -77,6 +77,7 @@ Use **Other MCP clients → Copy config** in the Tunnel tab. The copied JSON con
 - Desktop: windows, monitors, coordinate-aware screenshots, mouse/keyboard, clipboard, and default file/folder opening.
 - UI Automation: bounded inspection, selectors, waits, text reading, clicking, value editing, expanding/collapsing, and scrolling into view.
 - Diagnostics: CPU/memory/disks, applications, services, event logs, adapters, connections, and TCP checks.
+- Development and crash diagnostics: application crash and hang events, minidump metadata, loaded modules, process trees, installed toolchains, PE inspection, Authenticode verification, ZIP-compatible archive listings, and DNS lookup.
 - Git: local branch/status, staged/unstaged diffs, and commit history.
 
 Background job output uses byte offsets and bounded retained buffers. Cancelling or timing out a managed job terminates its process tree. Use `start_process` for independent GUI applications.

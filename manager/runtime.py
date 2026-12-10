@@ -135,8 +135,8 @@ class Runtime:
         self.logs.add("Checking the bundled Windows MCP server")
         result = self._run([*server_command(), "--self-test"], timeout=45, log_output=False)
         report = json.loads(result["stdout"].lstrip("\ufeff"))
-        if not report.get("ok") or report.get("tool_count") != 76:
-            raise RuntimeError("The MCP runtime did not report all 76 tools")
+        if not report.get("ok") or report.get("tool_count") != 85:
+            raise RuntimeError("The MCP runtime did not report all 85 tools")
         self.catalog = report["tools"]
         self.logs.add(f"Windows MCP runtime ready: {report['tool_count']} tools", "ok")
         return {"ok": True, "version": report["version"], "tool_count": report["tool_count"]}

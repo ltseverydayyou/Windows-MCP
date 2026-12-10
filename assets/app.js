@@ -86,7 +86,7 @@ function updateStatus(state){
     if(op.state==='running'||vm.seen.has(op.id))continue;
     vm.seen.add(op.id);if(vm.seen.size>50)vm.seen.delete(vm.seen.values().next().value);
     if(op.state==='error')toast(op.error,true);
-    else toast(({install:'Required components are ready',preflight:'Runtime check passed: 76 tools',configure:'Tunnel profile configured',doctor:'Tunnel diagnostics passed',start:'Tunnel process started',restart:'Tunnel restarted',update_tunnel:'Tunnel client installed'}[op.name]||'Completed'));
+    else toast(({install:'Required components are ready',preflight:'Runtime check passed: 85 tools',configure:'Tunnel profile configured',doctor:'Tunnel diagnostics passed',start:'Tunnel process started',restart:'Tunnel restarted',update_tunnel:'Tunnel client installed'}[op.name]||'Completed'));
   }
   if(vm.initial){populate(config);vm.initial=false;}
 }
@@ -135,7 +135,8 @@ async function runOperation(name){
 function category(name){
   if(/^(inspect_video|get_video_frames|capture_screen_video|get_live_frames|detect_motion|compare_frames)$/.test(name))return 'Video';
   if(name.startsWith('git_'))return 'Git';
-  if(/network|tcp_connection/.test(name))return 'Network';
+  if(/network|tcp_connection|resolve_dns/.test(name))return 'Network';
+  if(/^(get_crash_events|inspect_authenticode|inspect_binary|inspect_archive|inspect_minidump|list_process_modules|get_process_tree|discover_toolchains)$/.test(name))return 'Diagnostics';
   if(/ui_element|window_ui|ui_at_point/.test(name))return 'UI Automation';
   if(/file|directory|^find_files|^copy_path|^move_path|^delete_path|^stat_path|archive|^recycle_path|^open_path|^search_text/.test(name))return 'Files';
   if(/job|^run_|^start_process|^stop_process/.test(name))return 'Commands';

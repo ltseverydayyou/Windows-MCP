@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "version": "1.0.1",
-  "tool_count": 76,
+  "version": "1.1.0",
+  "tool_count": 85,
   "tools": [
     {
       "name": "get_system_info",
@@ -2406,6 +2406,203 @@
           "path_a"
         ],
         "title": "compare_framesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_crash_events",
+      "title": null,
+      "description": "Find Windows application crashes, hangs, and .NET failures, optionally matching an executable name.",
+      "input_schema": {
+        "properties": {
+          "process": {
+            "default": "",
+            "title": "Process",
+            "type": "string"
+          },
+          "hours": {
+            "default": 24,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "max_entries": {
+            "default": 15,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "title": "get_crash_eventsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_authenticode",
+      "title": null,
+      "description": "Check a local file's Authenticode status and signer certificate metadata.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "inspect_authenticodeArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_binary",
+      "title": null,
+      "description": "Inspect a Windows PE binary's architecture, sections, imports, and exports without executing it.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "max_symbols": {
+            "default": 80,
+            "title": "Max Symbols",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "inspect_binaryArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_archive",
+      "title": null,
+      "description": "Page through the central directory of a ZIP-compatible file such as an APK, MSIX, JAR, or ZIP.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "title": "Prefix",
+            "type": "string"
+          },
+          "max_entries": {
+            "default": 100,
+            "title": "Max Entries",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "inspect_archiveArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_minidump",
+      "title": null,
+      "description": "Read a Windows minidump's metadata, stream directory, and recorded exception without returning memory content.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "inspect_minidumpArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_process_modules",
+      "title": null,
+      "description": "List the DLL and executable paths loaded by a selected local process.",
+      "input_schema": {
+        "properties": {
+          "pid": {
+            "title": "Pid",
+            "type": "integer"
+          },
+          "max_entries": {
+            "default": 150,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pid"
+        ],
+        "title": "list_process_modulesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_process_tree",
+      "title": null,
+      "description": "List a local process and its descendants with parent IDs and creation times.",
+      "input_schema": {
+        "properties": {
+          "pid": {
+            "title": "Pid",
+            "type": "integer"
+          },
+          "max_entries": {
+            "default": 200,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pid"
+        ],
+        "title": "get_process_treeArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "discover_toolchains",
+      "title": null,
+      "description": "Discover installed development and diagnostics tools without running them.",
+      "input_schema": {
+        "properties": {},
+        "title": "discover_toolchainsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "resolve_dns",
+      "title": null,
+      "description": "Resolve an exact hostname using Windows DNS, with optional IPv4 or IPv6 filtering.",
+      "input_schema": {
+        "properties": {
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "family": {
+            "default": "any",
+            "title": "Family",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host"
+        ],
+        "title": "resolve_dnsArguments",
         "type": "object"
       }
     }

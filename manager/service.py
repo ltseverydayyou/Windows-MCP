@@ -49,7 +49,7 @@ class Service:
                 "runtime": self.runtime.status(), "tunnel_installed": bool(tunnel and Path(tunnel).is_file()),
                 "tunnel_path": tunnel, "server_installed": all(Path(part).is_file() for part in command[:1]),
                 "server_command": command, "data_dir": str(self.home), "needs_restart": self.needs_restart,
-                "operations": operations, "tool_count": 76}
+                "operations": operations, "tool_count": 85}
 
     def operation(self, name: str, fn) -> dict:
         with self.lock:

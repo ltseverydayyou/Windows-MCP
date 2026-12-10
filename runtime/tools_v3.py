@@ -27,7 +27,7 @@ from win32com.shell import shell, shellcon
 from win32com.server.policy import DesignatedWrapPolicy
 from win32com.server.exception import COMException
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 core: Any = None
 
 
@@ -996,7 +996,7 @@ def get_server_status() -> dict[str, Any]:
             "ui_automation_enabled": bool(core.CONFIG.get("ui_automation_enabled")),
             "git_available": shutil.which("git.exe") is not None,
             "powershell_available": shutil.which("powershell.exe") is not None,
-            "dependencies": dependencies, "new_tools": TOOL_NAMES + ["inspect_video", "get_video_frames", "capture_screen_video", "get_live_frames", "detect_motion", "compare_frames"],
+            "dependencies": dependencies, "new_tools": TOOL_NAMES + ["inspect_video", "get_video_frames", "capture_screen_video", "get_live_frames", "detect_motion", "compare_frames"] + core._diagnostics.TOOL_NAMES,
             "permissions": {key: value for key, value in core.CONFIG.items() if key.endswith("_enabled") or key == "allow_all_filesystem"},
             "limits": {key: value for key, value in core.CONFIG.items() if key.startswith("max_") or key.endswith("timeout_seconds")},
             "active_jobs": active_jobs,

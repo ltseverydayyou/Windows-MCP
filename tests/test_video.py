@@ -83,7 +83,7 @@ class VideoTests(unittest.IsolatedAsyncioTestCase):
         async with AsyncExitStack() as stack:
             s = await self.connect(stack)
             tools = await s.list_tools()
-            self.assertEqual(len(tools.tools), 76)
+            self.assertEqual(len(tools.tools), json.loads((ROOT / "version.json").read_text())["tool_count"])
             self.assertTrue(TOOLS <= {t.name for t in tools.tools})
             p = str(self.path)
             meta, _ = await self.call(s, "inspect_video", {"path": p})
