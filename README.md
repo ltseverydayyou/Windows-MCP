@@ -8,11 +8,11 @@ The manager uses the same dark sidebar, cards, typography, and accent styling as
 
 ## Download and run
 
-1. Download `Windows-MCP-1.1.0-win-x64.zip` from [Releases](https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases).
+1. Download `Windows-MCP-1.1.1-win-x64.zip` from [Releases](https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases).
 2. Extract the complete `Windows-MCP` folder.
 3. Open `WindowsMCP.exe`.
 4. In **Setup**, click **Install all required** to check the bundled server and prepare the tunnel client.
-5. Open **ChatGPT Tunnel**, save your tunnel ID, and enter your runtime API key.
+5. Open **ChatGPT Tunnel**, save your tunnel ID.
 6. Configure the profile, run diagnostics, and start the tunnel.
 
 The Windows package includes Python, all MCP dependencies, the desktop UI, the official checksum-verified OpenAI tunnel client, and a Microsoft-signed WebView2 bootstrapper. You do not need a separate Python installation. Internet access is needed for the tunnel and, if missing, the WebView2 runtime installation.
@@ -23,9 +23,9 @@ Requires **Windows 10 or 11, x64**. Keep the executable, `_internal`, and `serve
 
 | Tab | Controls |
 | --- | --- |
-| Server | Connection readiness, runtime controls, key status, access scope, recent activity |
+| Server | Connection readiness, runtime controls, access scope, recent activity |
 | Setup | Runtime preflight, tunnel installation/update, executable picker, import of an existing PC MCP setup |
-| ChatGPT Tunnel | Tunnel ID, separate local profile, masked API-key entry, diagnostics, connection, local stdio config |
+| ChatGPT Tunnel | Tunnel ID, separate local profile, diagnostics, connection, local stdio config |
 | Permissions | Allowed folders, all-files option, individual capability switches, optional administrator mode |
 | Tools | Searchable catalog of all 85 tools and their argument schemas |
 | Logs | Bounded live output, credential redaction, diagnostic export |
@@ -35,7 +35,7 @@ Accent changes apply throughout the UI and persist across launches. Closing the 
 
 ## OpenAI tunnel setup
 
-Create a tunnel in [OpenAI Platform tunnel settings](https://platform.openai.com/settings/organization/tunnels), associated with the ChatGPT workspace where you will use it. Use a restricted runtime API key with **Tunnels Read + Use**. Enter the key through the app's masked input.
+Create a tunnel in [OpenAI Platform tunnel settings](https://platform.openai.com/settings/organization/tunnels), associated with the ChatGPT workspace where you will use it. The tunnel client authenticates with a restricted runtime credential with **Tunnels Read + Use**.
 
 When the tunnel is ready, add a custom MCP server in ChatGPT, choose **Tunnel**, and select the same tunnel ID. Refresh the tool catalog after changes.
 
@@ -43,14 +43,11 @@ The app uses the official `tunnel-client init`, `doctor`, and `run` commands. It
 
 See the [official Secure MCP Tunnel documentation](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) for workspace association, permissions, and current connection steps.
 
-## API keys
+## Tunnel credentials
 
-- Keys stay in memory by default.
-- **Remember securely** is optional and defaults to OFF. It uses Windows DPAPI for the current Windows user and an access-controlled local file.
-- Keys are supplied to the tunnel through its environment reference, never as command-line arguments or literal profile values.
-- Status responses, logs, stdio client configs, and diagnostic exports do not include the runtime key.
-- Keys and machine-specific settings live under `%LOCALAPPDATA%\WindowsMCP`, outside the repository.
-- Local commands launched through MCP do not inherit the tunnel control-plane key.
+Existing Windows MCP credentials encrypted with Windows DPAPI are reused. For a fresh install or to test a replacement credential, start the manager from a process with `CONTROL_PLANE_API_KEY` set. The manager consumes the value at launch and holds it for that session. You can also import the encrypted credential from an existing PC MCP setup in **Setup**.
+
+The manager uses an environment reference when starting the tunnel client. Status responses, logs, stdio configuration, and diagnostic exports exclude the value.
 
 ## Windows permissions
 
@@ -60,7 +57,7 @@ Filesystem access initially covers your user folder. You can add allowed folders
 
 Separate switches control filesystem tools, file changes, shell/program execution, desktop input, UI Automation, screenshots, clipboard, network diagnostics, Git inspection, and service control. Disabled tools reject MCP calls with a permission error. Restart the manager's tunnel to apply a changed runtime policy.
 
-Turning off an administrator-launch preference takes effect on the next normal launch. A session-only API key must be re-entered after an elevated relaunch. Starting the manager at Windows sign-in and automatically starting its tunnel also default to OFF.
+Turning off an administrator-launch preference takes effect on the next normal launch. A manager started from the desktop uses its saved credential, if available. Starting the manager at Windows sign-in and automatically starting its tunnel also default to OFF.
 
 ## Existing PC MCP setup
 

@@ -76,7 +76,7 @@ class Runtime:
         if with_key:
             value = self.secrets.get()
             if not value:
-                raise ValueError("Enter your OpenAI runtime API key in the Tunnel tab")
+                raise ValueError("Set CONTROL_PLANE_API_KEY in the manager's launch environment or import an existing encrypted PC MCP credential")
             env["CONTROL_PLANE_API_KEY"] = value
         return env
 
@@ -268,7 +268,7 @@ class Runtime:
 
     def start(self) -> dict:
         if not self.secrets.get():
-            raise ValueError("Enter your runtime API key before starting the tunnel")
+            raise ValueError("Set CONTROL_PLANE_API_KEY in the manager's launch environment or import an existing encrypted PC MCP credential")
         with self.lock:
             self.wanted = True
             self.next_retry = 0

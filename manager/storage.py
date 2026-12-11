@@ -14,7 +14,7 @@ import win32con
 import win32crypt
 import win32security
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 PERMISSIONS = {"filesystem_enabled": True, "file_write_enabled": True, "shell_enabled": True,
                "desktop_control_enabled": True, "ui_automation_enabled": True, "screenshots_enabled": True,
                "clipboard_enabled": True, "network_enabled": True, "git_enabled": True, "service_control_enabled": True}
@@ -106,10 +106,10 @@ class Settings:
 class Secrets:
     def __init__(self, home: Path):
         self.path = home / "runtime-key.dpapi"
-        self.value = ""
+        self.value = os.environ.pop("CONTROL_PLANE_API_KEY", "").strip()
         self.lock = threading.RLock()
         self.entropy = b"Windows-MCP.runtime-key.v1"
-        if self.path.exists():
+        if not self.value and self.path.exists():
             self.value = win32crypt.CryptUnprotectData(self.path.read_bytes(), self.entropy, None, None, 0)[1].decode("utf-8")
 
     def set(self, value: str, remember: bool) -> None:

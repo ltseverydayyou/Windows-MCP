@@ -27,7 +27,7 @@ from win32com.shell import shell, shellcon
 from win32com.server.policy import DesignatedWrapPolicy
 from win32com.server.exception import COMException
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 core: Any = None
 
 

@@ -20,7 +20,6 @@ LINKS = {"gitlab": "https://gitlab.com/ltseverydayyou/Windows-MCP",
          "release": "https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases/permalink/latest",
          "docs": "https://developers.openai.com/api/docs/guides/secure-mcp-tunnels",
          "tunnels": "https://platform.openai.com/settings/organization/tunnels",
-         "keys": "https://platform.openai.com/api-keys",
          "webview": "https://developer.microsoft.com/microsoft-edge/webview2/"}
 
 
@@ -267,8 +266,6 @@ class BridgeAPI:
                 raise ValueError("Action payload must be an object")
             actions = {"status": service.status, "tools": service.tools,
                        "save_settings": lambda: service.save_settings(data.get("changes", {})),
-                       "set_key": lambda: service.set_key(data.get("key", ""), bool(data.get("remember", False))),
-                       "clear_key": service.clear_key,
                        "import_existing": lambda: service.import_existing(bool(data.get("import_key", False))),
                        "browse": lambda: service.browse(data.get("kind", "folder")),
                        "open_link": lambda: service.open_link(data.get("name", "")),

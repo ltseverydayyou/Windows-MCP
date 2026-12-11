@@ -46,7 +46,7 @@ function appearance(config){
 function populate(config){
   $('tunnelId').value=config.tunnel_id||'';$('profile').value=config.profile||'windows-mcp';
   $('tunnelPath').value=config.tunnel_client||vm.status?.tunnel_path||'';
-  $('rememberKey').checked=!!config.remember_key;$('adminMode').checked=!!config.admin_mode;
+  $('adminMode').checked=!!config.admin_mode;
   $('allFiles').checked=!!config.allow_all_filesystem;$('allowedRoots').value=(config.allowed_roots||[]).join('\n');
   $('accent').value=config.accent;$('theme').value=config.theme;
   $('compact').checked=config.compact;$('motion').checked=config.motion;
@@ -63,18 +63,16 @@ function updateStatus(state){
   $('logDot').className=$('topDot').className;
   text('serverState',rt.ready?'Connected':rt.state.charAt(0).toUpperCase()+rt.state.slice(1));
   text('serverStateNote',rt.pid?'PID '+rt.pid+(rt.ready?' · ready':' · waiting for readiness'):'Start your secure connection');
-  text('keyState',state.has_key?'Ready':'Not set');text('keyStorage',state.has_key?(config.remember_key?'Encrypted for this Windows user':'Memory only · this session'):'Set up in ChatGPT Tunnel');
   text('scopeState',config.allow_all_filesystem?'All locations':'Selected folders');text('scopeNote',config.allowed_roots.length+' allowed folder'+(config.allowed_roots.length===1?'':'s'));
   text('privilegeTag',state.is_admin?'Administrator session':'Standard privileges');
   badge('readyBadge',rt.ready?'CONNECTED':rt.pid?'CONNECTING':'OFFLINE',rt.ready?'good':rt.pid?'warn':'');
   badge('runtimeBadge',state.server_installed?'READY':'MISSING',state.server_installed?'good':'bad');
   badge('tunnelBadge',state.tunnel_installed?'INSTALLED':'NOT INSTALLED',state.tunnel_installed?'good':'warn');
-  badge('keyBadge',state.has_key?(config.remember_key?'ENCRYPTED':'SESSION ONLY'):'NOT SET',state.has_key?'good':'');
   badge('adminBadge',state.is_admin?'ACTIVE':config.admin_mode?'ON NEXT LAUNCH':'OFF',state.is_admin?'warn':'');
-  text('adminNote',state.is_admin?'To return to standard privileges, turn the launch option off and reopen the app normally.':'A session-only API key must be entered again after relaunch.');
+  text('adminNote',state.is_admin?'To return to standard privileges, turn the launch option off and reopen the app normally.':'Windows will ask for approval before opening the elevated manager.');
   $('runAdmin').disabled=state.is_admin;$('healthButton').disabled=!rt.health_url;
   text('runtimePath',state.server_command.join(' '));text('dataPath',state.data_dir);text('uptime',duration(rt.uptime_seconds));
-  text('connectionHint',rt.ready?'The tunnel is ready for ChatGPT tool discovery.':state.has_key&&config.tunnel_id?'Your key and tunnel ID are configured.':'Configure your tunnel and key before connecting.');
+  text('connectionHint',rt.ready?'The tunnel is ready for ChatGPT tool discovery.':config.tunnel_id?'Start the tunnel to connect.':'Save your tunnel ID before connecting.');
   $('restartBanner').classList.toggle('hidden',!state.needs_restart);
   $('runtimeError').classList.toggle('hidden',!rt.error);text('runtimeError',rt.error);
   const access=$('accessSummary');access.replaceChildren();
@@ -121,14 +119,9 @@ async function identity(quiet=false){
   if(current&&current.tunnel_id===tunnel_id&&current.profile===profile)return;
   await save({tunnel_id,profile},quiet?'':'Tunnel identity saved');
 }
-async function key(){
-  await api('set_key',{key:$('apiKey').value,remember:$('rememberKey').checked});
-  $('apiKey').value='';toast('Runtime key set');await refresh();
-}
 async function runOperation(name){
   if(['configure','doctor','start','restart'].includes(name)){
     await identity(true);
-    if($('apiKey').value.trim())await key();
   }
   await api(name);await refresh();
 }
@@ -180,8 +173,7 @@ function bind(){
   });
   on('browseTunnel','click',async()=>{const path=await api('browse',{kind:'tunnel'});if(path)$('tunnelPath').value=path;});
   on('saveTunnelPath','click',()=>save({tunnel_client:$('tunnelPath').value.trim()},'Tunnel client path saved'));
-  on('saveIdentity','click',()=>identity());on('setKey','click',key);
-  on('clearKey','click',async()=>{await api('clear_key');$('apiKey').value='';$('rememberKey').checked=false;toast('Runtime key removed');await refresh();});
+  on('saveIdentity','click',()=>identity());
   on('importExisting','click',async()=>{await api('import_existing',{import_key:$('importKey').checked});vm.initial=true;await refresh();toast('Existing setup imported');});
   on('addFolder','click',async()=>{const folder=await api('browse',{kind:'folder'});if(folder){const paths=$('allowedRoots').value.split('\n').map(v=>v.trim()).filter(Boolean);if(!paths.some(v=>v.toLowerCase()===folder.toLowerCase()))paths.push(folder);$('allowedRoots').value=paths.join('\n');}});
   on('savePermissions','click',()=>save({admin_mode:$('adminMode').checked,allow_all_filesystem:$('allFiles').checked,
