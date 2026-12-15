@@ -56,10 +56,10 @@ class Settings:
             value = json.loads(self.path.read_text(encoding="utf-8-sig"))
             self.data.update({key: val for key, val in value.items() if key in DEFAULTS})
         self.home.mkdir(parents=True, exist_ok=True)
-        self._validate(self.data)
+        self._validate(self.data, existing=True)
 
     @staticmethod
-    def _validate(value: dict) -> None:
+    def _validate(value: dict, existing=False) -> None:
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", value["profile"]):
             raise ValueError("Profile names may use letters, numbers, periods, underscores, and hyphens")
         if value["tunnel_id"] and not re.fullmatch(r"tunnel_[A-Za-z0-9]{8,128}", value["tunnel_id"]):
@@ -72,7 +72,7 @@ class Settings:
             raise ValueError("Choose between 1 and 32 allowed folders")
         for raw in value["allowed_roots"]:
             folder = Path(os.path.expandvars(os.path.expanduser(raw)))
-            if not folder.is_absolute() or not folder.is_dir():
+            if not folder.is_absolute() or (not existing and not folder.is_dir()):
                 raise ValueError(f"Allowed folder does not exist: {raw}")
         for key, default in DEFAULTS.items():
             if isinstance(default, bool) and not isinstance(value[key], bool):
@@ -85,7 +85,7 @@ class Settings:
             raise ValueError("Unknown setting")
         with self.lock:
             value = {**self.data, **changes}
-            self._validate(value)
+            self._validate(value, existing=value["allowed_roots"] == self.data["allowed_roots"])
             write_json(self.path, value)
             self.data = value
             self.write_runtime()
@@ -106,22 +106,28 @@ class Settings:
 class Secrets:
     def __init__(self, home: Path):
         self.path = home / "runtime-key.dpapi"
-        self.value = os.environ.pop("CONTROL_PLANE_API_KEY", "").strip()
+        self.value = ""
+        self.problem = ""
+        inherited = os.environ.pop("CONTROL_PLANE_API_KEY", "").strip()
         self.lock = threading.RLock()
         self.entropy = b"Windows-MCP.runtime-key.v1"
-        if not self.value and self.path.exists():
-            self.value = win32crypt.CryptUnprotectData(self.path.read_bytes(), self.entropy, None, None, 0)[1].decode("utf-8")
+        if self.path.is_file():
+            try:
+                self.value = win32crypt.CryptUnprotectData(self.path.read_bytes(), self.entropy, None, None, 0)[1].decode("utf-8").strip()
+            except Exception:
+                self.problem = "Windows could not unlock the saved tunnel credential. Check the Windows account or reimport it."
+        elif inherited and len(inherited) <= 8192 and not any(ch.isspace() for ch in inherited):
+            self.value = inherited
 
     def set(self, value: str, remember: bool) -> None:
         if not isinstance(value, str) or len(value) > 8192 or "\n" in value or "\r" in value:
-            raise ValueError("Enter a single runtime API key")
+            raise ValueError("Select a single tunnel credential")
         with self.lock:
             chosen = value.strip() or self.value
             if not chosen:
-                raise ValueError("Enter a runtime API key first")
+                raise ValueError("Import a tunnel credential first")
             if remember:
                 blob = win32crypt.CryptProtectData(chosen.encode("utf-8"), "Windows MCP runtime key", self.entropy, None, None, 0)
-                write_atomic(self.path, blob)
                 token = win32security.OpenProcessToken(win32api.GetCurrentProcess(), win32con.TOKEN_QUERY)
                 try:
                     sid = win32security.GetTokenInformation(token, win32security.TokenUser)[0]
@@ -130,15 +136,21 @@ class Secrets:
                 sid_text = win32security.ConvertSidToStringSid(sid)
                 desc = win32security.ConvertStringSecurityDescriptorToSecurityDescriptor(
                     f"D:P(A;;FA;;;{sid_text})(A;;FA;;;SY)", win32security.SDDL_REVISION_1)
-                win32security.SetFileSecurity(str(self.path), win32security.DACL_SECURITY_INFORMATION, desc)
-            else:
-                self.path.unlink(missing_ok=True)
+                temp = self.path.with_name(".runtime-" + os.urandom(12).hex())
+                try:
+                    write_atomic(temp, blob)
+                    win32security.SetFileSecurity(str(temp), win32security.DACL_SECURITY_INFORMATION, desc)
+                    os.replace(temp, self.path)
+                finally:
+                    temp.unlink(missing_ok=True)
             self.value = chosen
+            self.problem = ""
 
     def clear(self) -> None:
         with self.lock:
-            self.value = ""
             self.path.unlink(missing_ok=True)
+            self.value = ""
+            self.problem = ""
 
     def get(self) -> str:
         with self.lock:

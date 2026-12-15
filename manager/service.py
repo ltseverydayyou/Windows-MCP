@@ -18,6 +18,7 @@ from .storage import DEFAULTS, PERMISSIONS, VERSION, Logs, Secrets, Settings, ho
 
 LINKS = {"gitlab": "https://gitlab.com/ltseverydayyou/Windows-MCP",
          "release": "https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases/permalink/latest",
+         "vcredist": "https://aka.ms/vs/17/release/vc_redist.x64.exe",
          "docs": "https://developers.openai.com/api/docs/guides/secure-mcp-tunnels",
          "tunnels": "https://platform.openai.com/settings/organization/tunnels",
          "webview": "https://developer.microsoft.com/microsoft-edge/webview2/"}
@@ -29,6 +30,9 @@ class Service:
         self.settings = Settings(self.home)
         self.secrets = Secrets(self.home)
         self.logs = Logs(self.home, self.secrets)
+        self.interface = None
+        if self.secrets.problem:
+            self.logs.add(self.secrets.problem, "warn")
         self.runtime = Runtime(self.settings, self.secrets, self.logs)
         self.window = None
         self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="WindowsMCP")
@@ -39,12 +43,14 @@ class Service:
 
     def status(self) -> dict:
         config = self.settings.snapshot()
-        configured = config["tunnel_client"]
-        tunnel = configured if configured and Path(configured).is_file() else find_tunnel(self.home)
+        try:
+            tunnel = self.runtime._tunnel(verify=False)
+        except FileNotFoundError:
+            tunnel = ""
         command = server_command()
         with self.lock:
             operations = [dict(value) for value in self.ops.values()]
-        return {"version": VERSION, "settings": config, "has_key": bool(self.secrets.get()), "is_admin": is_admin(),
+        return {"version": VERSION, "settings": config, "credential_error": self.secrets.problem, "has_key": bool(self.secrets.get()), "is_admin": is_admin(),
                 "runtime": self.runtime.status(), "tunnel_installed": bool(tunnel and Path(tunnel).is_file()),
                 "tunnel_path": tunnel, "server_installed": all(Path(part).is_file() for part in command[:1]),
                 "server_command": command, "data_dir": str(self.home), "needs_restart": self.needs_restart,
@@ -88,6 +94,8 @@ class Service:
         if any(key in access_keys and before[key] != result[key] for key in changes):
             self.needs_restart = bool(self.runtime.status()["pid"])
         self.logs.add("Manager settings saved", "ok")
+        if any(before[k] != result[k] for k in ("tunnel_id", "profile", "tunnel_client")):
+            self.needs_restart = bool(self.runtime.status()["pid"])
         return result
 
     def _startup(self, enabled: bool) -> None:
@@ -117,7 +125,7 @@ class Service:
         return {"has_key": True, "remember_key": remember}
 
     def import_credential(self, remember: bool = True) -> dict:
-        if self.runtime.status()["pid"]:
+        if (status := self.runtime.status()).get("wanted") or status["pid"]:
             raise RuntimeError("Stop the tunnel before replacing its credential")
         path = self.browse("credential")
         if not path:
@@ -136,7 +144,7 @@ class Service:
         return {"imported": True, "has_key": True, "remember_key": remember}
 
     def clear_key(self) -> dict:
-        if self.runtime.status()["pid"]:
+        if (status := self.runtime.status()).get("wanted") or status["pid"]:
             raise RuntimeError("Stop the tunnel before removing its key")
         self.secrets.clear()
         self.settings.update({"remember_key": False})
@@ -146,12 +154,12 @@ class Service:
     def import_existing(self, import_key: bool = False) -> dict:
         legacy = Path(os.environ.get("LOCALAPPDATA", "")) / "OpenAI" / "pc-mcp"
         path = legacy / "config.json"
-        if not path.is_file():
-            raise FileNotFoundError("No existing pc-mcp installation was found")
-        value = json.loads(path.read_text(encoding="utf-8-sig"))
+        if self.runtime.status()["wanted"]:
+            raise RuntimeError("Stop the tunnel before importing another setup")
+        value = json.loads(path.read_text(encoding="utf-8-sig")) if path.is_file() else {}
         changes = {key: value[key] for key in [*PERMISSIONS, "allowed_roots", "allow_all_filesystem"] if key in value}
         tunnel = find_tunnel(self.home)
-        if tunnel:
+        if tunnel and not self.settings.snapshot()["tunnel_client"]:
             changes["tunnel_client"] = tunnel
         profile_roots = [Path(os.environ.get("APPDATA", "")) / "tunnel-client",
                          Path.home() / ".config" / "tunnel-client",
@@ -165,13 +173,18 @@ class Service:
             tunnel_id = plane.get("tunnel_id", plane.get("tunnel-id", "")) if isinstance(plane, dict) else ""
             if isinstance(tunnel_id, str) and tunnel_id.startswith("tunnel_"):
                 changes["tunnel_id"] = tunnel_id
-        self.save_settings(changes)
+        if not path.is_file() and not profile and not import_key:
+            raise FileNotFoundError("No legacy settings or tunnel profile found")
         if import_key:
             import win32crypt
             key_path = legacy / ".control-plane-key"
             blob = bytes.fromhex(key_path.read_text(encoding="utf-8-sig").strip())
             value = win32crypt.CryptUnprotectData(blob, None, None, None, 0)[1].decode("utf-16-le")
-            self.set_key(value, self.settings.snapshot()["remember_key"])
+            if self.secrets.get() or self.secrets.path.exists():
+                raise ValueError("A credential already exists. Import settings without the legacy credential.")
+            self.set_key(value, True)
+        if changes:
+            self.save_settings(changes)
         self.logs.add("Existing PC MCP settings imported into this manager", "ok")
         return {"imported": True, "key_imported": import_key}
 
@@ -227,8 +240,8 @@ class Service:
 
     def open_link(self, name: str) -> dict:
         import webbrowser
-        url = self.runtime.health_url() + "/ui" if name == "health" else LINKS.get(name, "")
-        if not url or url == "/ui":
+        url = self.runtime.status()["health_url"] + "/health" if name == "health" else LINKS.get(name, "")
+        if not url or url == "/health":
             raise ValueError("This link is unavailable")
         webbrowser.open(url)
         return {"opened": True}
@@ -290,6 +303,7 @@ class BridgeAPI:
                        "import_existing": lambda: service.import_existing(bool(data.get("import_key", False))),
                        "import_credential": lambda: service.import_credential(bool(data.get("remember", True))),
                        "clear_credential": service.clear_key,
+                       "clear_interface": lambda: {"path": service.interface.refresh()},
                        "browse": lambda: service.browse(data.get("kind", "folder")),
                        "open_link": lambda: service.open_link(data.get("name", "")),
                        "open_folder": lambda: service.open_folder(data.get("name", "data")),

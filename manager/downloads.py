@@ -74,7 +74,7 @@ def install_tunnel(home: Path, log) -> Path:
         raise ValueError("The release did not contain a Windows executable")
     target = home / "bin" / "tunnel-client.exe"
     write_atomic(target, binary)
-    write_atomic(home / "bin" / "tunnel-release.json", json.dumps({"version": release["tag_name"], "sha256": expected}).encode())
+    write_atomic(home / "bin" / "tunnel-release.json", json.dumps({"version": release["tag_name"], "sha256": expected, "executable_sha256": hashlib.sha256(binary).hexdigest()}).encode())
     log("tunnel-client installed in the application data folder")
     return target
 

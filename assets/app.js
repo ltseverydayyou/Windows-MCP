@@ -75,18 +75,19 @@ function updateStatus(state){
   text('runtimePath',state.server_command.join(' '));text('dataPath',state.data_dir);text('uptime',duration(rt.uptime_seconds));
   text('connectionHint',rt.ready?'The tunnel is ready for ChatGPT tool discovery.':config.tunnel_id?(state.has_key?'Start the tunnel to connect.':'Import a tunnel credential in ChatGPT Tunnel.'):'Save your tunnel ID before connecting.');
   $('restartBanner').classList.toggle('hidden',!state.needs_restart);
-  $('runtimeError').classList.toggle('hidden',!rt.error);text('runtimeError',rt.error);
+  $('runtimeError').classList.toggle('hidden',!(rt.error||state.credential_error));text('runtimeError',rt.error||state.credential_error);
   const access=$('accessSummary');access.replaceChildren();
   for(const [key,title] of permissions.filter(([key])=>config[key]!==false).slice(0,5)){const item=document.createElement('span');item.textContent=title;access.append(item);}
   const active=state.operations.find(op=>op.state==='running');
   $('operationBanner').classList.toggle('hidden',!active);text('operationText',active?({'install':'Installing required components','update_tunnel':'Installing the official tunnel client','preflight':'Checking the Windows MCP runtime','configure':'Configuring your tunnel profile','doctor':'Running tunnel diagnostics','start':'Starting the tunnel','restart':'Restarting the tunnel'}[active.name]||'Working')+'…':'');
-  for(const button of document.querySelectorAll('[data-op]'))button.disabled=!!active||(['start','restart','doctor'].includes(button.dataset.op)&&!state.has_key);
-  $('importCredential').disabled=!!active||!!rt.pid;
-  $('clearCredential').disabled=!!active||!!rt.pid||!state.has_key;
+  for(const button of document.querySelectorAll('[data-op]'))button.disabled=!!active||(['start','restart'].includes(button.dataset.op)&&!state.has_key);
+  $('importCredential').disabled=!!active||!!rt.wanted;
+  $('clearCredential').disabled=!!active||!!rt.wanted||!state.has_key;
   for(const op of state.operations){
     if(op.state==='running'||vm.seen.has(op.id))continue;
     vm.seen.add(op.id);if(vm.seen.size>50)vm.seen.delete(vm.seen.values().next().value);
     if(op.state==='error')toast(op.error,true);
+    else if(op.name==='doctor'&&op.result?.local_only)toast('85 local tools verified. Hosted checks skipped.');
     else toast(({install:'Required components are ready',preflight:'Runtime check passed: 85 tools',configure:'Tunnel profile configured',doctor:'Tunnel diagnostics passed',start:'Tunnel process started',restart:'Tunnel restarted',update_tunnel:'Tunnel client installed'}[op.name]||'Completed'));
   }
   if(vm.initial){populate(config);vm.initial=false;}
@@ -173,6 +174,10 @@ function bind(){
   for(const node of document.querySelectorAll('[data-link]'))node.addEventListener('click',()=>api('open_link',{name:node.dataset.link}).catch(showError));
   for(const node of document.querySelectorAll('[data-action]'))node.addEventListener('click',async()=>{
     try{if(node.dataset.action==='stop'){await api('stop');await refresh();}else if(node.dataset.action.startsWith('open_'))await api('open_folder',{name:node.dataset.action.slice(5)});}catch(error){showError(error);}
+  });
+  on('clearInterface','click',async()=>{
+    const result=await api('clear_interface');
+    window.location.replace(result.path);
   });
   on('browseTunnel','click',async()=>{const path=await api('browse',{kind:'tunnel'});if(path)$('tunnelPath').value=path;});
   on('saveTunnelPath','click',()=>save({tunnel_client:$('tunnelPath').value.trim()},'Tunnel client path saved'));

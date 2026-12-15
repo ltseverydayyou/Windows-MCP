@@ -51,13 +51,17 @@ def build():
         run([sys.executable, "scripts/prepare-assets.py"])
     icon()
     prepare_catalog()
+    sys.path.insert(0, str(ROOT))
+    from manager.interface import bundle
+    generated = ROOT / "build" / "interface"
+    bundle(ROOT / "assets", generated)
     common = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--noupx",
               "--icon", "assets/windows-mcp.ico", "--manifest", "assets/windows-mcp.manifest",
               "--hidden-import", "win32timezone", "--copy-metadata", "psutil", "--copy-metadata", "Pillow",
               "--copy-metadata", "pywin32"]
     run([*common, "--name", "WindowsMcpServer", "--console", "--paths", "runtime", "--collect-submodules", "mcp",
          "--collect-submodules", "mcp_types", "--collect-all", "av", "--copy-metadata", "av", "--collect-all", "pywinauto", "--collect-submodules", "win32com", "runtime/server.py"])
-    run([*common, "--name", "WindowsMCP", "--windowed", "--add-data", "assets;assets", "--collect-all", "webview",
+    run([*common, "--name", "WindowsMCP", "--windowed", "--paths", str(generated), "--hidden-import", "windows_mcp_ui", "--add-data", "assets;assets", "--collect-all", "webview",
          "--collect-all", "pythonnet", "--collect-all", "clr_loader", "--collect-submodules", "win32com", "--hidden-import", "yaml", "manager_entry.py"])
     package = ROOT / "dist" / "Windows-MCP"
     if package.exists():

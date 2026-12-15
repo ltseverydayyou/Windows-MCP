@@ -42,7 +42,7 @@ def _root_guard(path: Path) -> None:
 
 
 def _atomic_write(path: Path, data: bytes, overwrite: bool = True) -> None:
-    fd, name = tempfile.mkstemp(prefix=".pc-mcp-", suffix=".tmp", dir=path.parent)
+    fd, name = tempfile.mkstemp(prefix=".windows-mcp-", suffix=".tmp", dir=path.parent)
     temp = Path(name)
     try:
         with os.fdopen(fd, "wb") as stream:
@@ -151,7 +151,7 @@ class ManagedJob:
         proc_env["PYTHONIOENCODING"] = "utf-8"
         proc_env["PYTHONUNBUFFERED"] = "1"
         try:
-            self.handle = win32job.CreateJobObject(None, f"Local\\PC-MCP-{os.getpid()}-{self.id}")
+            self.handle = win32job.CreateJobObject(None, f"Local\\Windows-MCP-{os.getpid()}-{self.id}")
             info = win32job.QueryInformationJobObject(self.handle, win32job.JobObjectExtendedLimitInformation)
             info["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
             win32job.SetInformationJobObject(self.handle, win32job.JobObjectExtendedLimitInformation, info)
@@ -465,7 +465,7 @@ def copy_path(source: str, destination: str, overwrite: bool = False) -> dict[st
                 if _skip_link(child):
                     raise ValueError(f"Directory copy refuses reparse points: {child}")
                 core.guard_path(str(child), must_exist=True)
-        temp = Path(tempfile.mkdtemp(prefix=".pc-mcp-copy-", dir=dst.parent))
+        temp = Path(tempfile.mkdtemp(prefix=".windows-mcp-copy-", dir=dst.parent))
         try:
             shutil.copytree(src, temp, dirs_exist_ok=True)
             os.rename(temp, dst)
@@ -473,7 +473,7 @@ def copy_path(source: str, destination: str, overwrite: bool = False) -> dict[st
             if temp.exists():
                 shutil.rmtree(temp)
     else:
-        fd, name = tempfile.mkstemp(prefix=".pc-mcp-copy-", dir=dst.parent)
+        fd, name = tempfile.mkstemp(prefix=".windows-mcp-copy-", dir=dst.parent)
         os.close(fd)
         temp = Path(name)
         try:
@@ -615,7 +615,7 @@ def create_archive(source: str, destination: str, overwrite: bool = False,
     cap = int(core.CONFIG["max_archive_bytes"])
     entries = int(core.CONFIG["max_archive_entries"])
     dst.parent.mkdir(parents=True, exist_ok=True)
-    fd, name = tempfile.mkstemp(prefix=".pc-mcp-zip-", dir=dst.parent)
+    fd, name = tempfile.mkstemp(prefix=".windows-mcp-zip-", dir=dst.parent)
     os.close(fd)
     temp = Path(name)
     count, total = 0, 0
@@ -646,7 +646,7 @@ def extract_archive(path: str, destination: str) -> dict[str, Any]:
     cap = int(core.CONFIG["max_archive_bytes"])
     limit = int(core.CONFIG["max_archive_entries"])
     dst.parent.mkdir(parents=True, exist_ok=True)
-    temp = Path(tempfile.mkdtemp(prefix=".pc-mcp-extract-", dir=dst.parent))
+    temp = Path(tempfile.mkdtemp(prefix=".windows-mcp-extract-", dir=dst.parent))
     total = 0
     try:
         with zipfile.ZipFile(src) as archive:

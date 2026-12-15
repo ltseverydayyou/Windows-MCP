@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ctypes
+import http.client
 import json
 import os
 import re
@@ -9,7 +10,6 @@ import sys
 import threading
 import time
 import urllib.parse
-import urllib.request
 import uuid
 from pathlib import Path
 
@@ -43,7 +43,7 @@ class Runtime:
         self.logs = logs
         self.home = settings.home
         self.profile_dir = self.home / "profiles"
-        self.health_file = self.home / "runtime" / "health.url"
+        self.health_file = self.home / "runtime" / ("health-" + uuid.uuid4().hex + ".url")
         self.lock = threading.RLock()
         self.command_lock = threading.RLock()
         self.commands = {}
@@ -57,6 +57,8 @@ class Runtime:
         self.retries = 0
         self.next_retry = 0.0
         self.last_health = 0.0
+        self.last_alive = 0.0
+        self.ready_since = None
         self.health_ok = False
         self.catalog = []
         self.settings.write_runtime()
@@ -66,10 +68,11 @@ class Runtime:
 
     def _environment(self, with_key: bool = False) -> dict[str, str]:
         env = os.environ.copy()
-        for key in ("CONTROL_PLANE_API_KEY", "CONTROL_PLANE_TUNNEL_ID", "MCP_COMMAND", "HEALTH_URL_FILE",
-                    "HEALTH_LISTEN_ADDR", "TUNNEL_CLIENT_CONFIG", "TUNNEL_CLIENT_PROFILE", "TUNNEL_CLIENT_PROFILE_DIR",
-                    "TUNNEL_CLIENT_PROFILE_FILE"):
-            env.pop(key, None)
+        for name in tuple(env):
+            if name.startswith(("CONTROL_PLANE_", "TUNNEL_CLIENT_", "MCP_", "HEALTH_", "ADMIN_UI_")) or name in {
+                "OPENAI_API_KEY", "OPENAI_ADMIN_KEY", "LOG_HTTP_RAW_UNSAFE", "TRACING_ENABLED"
+            }:
+                env.pop(name, None)
         env.update({"WINDOWS_MCP_HOME": str(self.home), "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"})
         if getattr(sys, "frozen", False):
             env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
@@ -80,11 +83,33 @@ class Runtime:
             env["CONTROL_PLANE_API_KEY"] = value
         return env
 
-    def _tunnel(self) -> str:
+    def _tunnel(self, verify=True) -> str:
         configured = self.settings.snapshot()["tunnel_client"]
-        value = configured if configured and Path(configured).is_file() else find_tunnel(self.home)
-        if not value or not Path(value).is_file():
-            raise FileNotFoundError("Install tunnel-client from Setup or browse to an existing executable")
+        bundled = resource_root() / "assets" / "tunnel-client.exe"
+        managed = self.home / "bin" / "tunnel-client.exe"
+        selected = Path(configured) if configured else None
+        previous_bundle = selected and tuple(part.lower() for part in selected.parts[-3:]) == ("_internal", "assets", "tunnel-client.exe")
+        if selected and selected.is_file() and selected not in (managed, bundled) and not (previous_bundle and bundled.is_file()):
+            return str(selected)
+        if bundled.is_file():
+            info = json.loads(bundled.with_suffix(".json").read_text(encoding="utf-8"))
+            if managed.is_file() and selected == managed:
+                try:
+                    record = json.loads(managed.with_name("tunnel-release.json").read_text(encoding="utf-8"))
+                    def version(value):
+                        return tuple(int(part) for part in value.lstrip("v").split("."))
+                    if version(record["version"]) > version(info["version"]) and record.get("executable_sha256"):
+                        if verify:
+                            verify_digest(managed.read_bytes(), record["executable_sha256"])
+                        return str(managed)
+                except (KeyError, OSError, TypeError, ValueError, AttributeError):
+                    pass
+            if verify:
+                verify_digest(bundled.read_bytes(), info["executable_sha256"])
+            return str(bundled)
+        value = find_tunnel(self.home)
+        if not value:
+            raise FileNotFoundError("Install tunnel-client from Setup or select an existing executable")
         return value
 
     def _run(self, args: list[str], timeout: int = 30, with_key: bool = False, log_output: bool = True) -> dict:
@@ -133,9 +158,9 @@ class Runtime:
 
     def preflight(self) -> dict:
         self.logs.add("Checking the bundled Windows MCP server")
-        result = self._run([*server_command(), "--self-test"], timeout=45, log_output=False)
+        result = self._run([*server_command(), "--self-test"], timeout=240, log_output=False)
         report = json.loads(result["stdout"].lstrip("\ufeff"))
-        if not report.get("ok") or report.get("tool_count") != 85:
+        if not report.get("ok") or report.get("tool_count") != 85 or len({t.get("name") for t in report.get("tools", [])}) != 85:
             raise RuntimeError("The MCP runtime did not report all 85 tools")
         self.catalog = report["tools"]
         self.logs.add(f"Windows MCP runtime ready: {report['tool_count']} tools", "ok")
@@ -143,22 +168,11 @@ class Runtime:
 
     def install(self) -> dict:
         report = self.preflight()
-        configured = self.settings.snapshot()["tunnel_client"]
-        tunnel = configured if configured and Path(configured).is_file() else ""
-        bundled = resource_root() / "assets" / "tunnel-client.exe"
-        if not tunnel and bundled.is_file():
-            info = json.loads(bundled.with_suffix(".json").read_text(encoding="utf-8"))
-            binary = bundled.read_bytes()
-            verify_digest(binary, info["executable_sha256"])
-            target = self.home / "bin" / "tunnel-client.exe"
-            write_atomic(target, binary)
-            tunnel = str(target)
-            self.logs.add("Bundled official tunnel client verified and installed", "ok")
-        if not tunnel:
-            tunnel = find_tunnel(self.home)
-        if not tunnel:
+        try:
+            tunnel = self._tunnel()
+        except FileNotFoundError:
             tunnel = str(install_tunnel(self.home, self.logs.add))
-        self.settings.update({"tunnel_client": tunnel})
+            self.settings.update({"tunnel_client": tunnel})
         self.logs.add("Required runtime and tunnel client are ready", "ok")
         return {**report, "tunnel_client": tunnel}
 
@@ -178,16 +192,21 @@ class Runtime:
             if self.proc and self.proc.poll() is None:
                 raise RuntimeError("Stop this manager's tunnel before changing its profile")
             self.settings.write_runtime()
-            args = [self._tunnel(), "init", "--sample", "sample_mcp_stdio_local", "--profile", config["profile"],
+            tunnel = self._tunnel()
+            args = [tunnel, "init", "--sample", "sample_mcp_stdio_local", "--profile", config["profile"],
                     "--profile-dir", str(self.profile_dir), "--tunnel-id", config["tunnel_id"],
                     "--mcp-command", subprocess.list2cmdline([part.replace("\\", "/") for part in server_command()]), "--health-listen-addr", "127.0.0.1:0",
-                    "--control-plane-api-key-ref", "env:CONTROL_PLANE_API_KEY", "--force"]
-            self._run(args, timeout=30)
-            self.logs.add("Tunnel profile configured with an environment key reference", "ok")
+                    "--force"]
+            self._run(args, timeout=30, log_output=False)
+            self.logs.add("Tunnel profile saved without credentials", "ok")
             return {"profile": config["profile"], "profile_dir": str(self.profile_dir)}
 
     def doctor(self) -> dict:
-        self.preflight()
+        local = self.preflight()
+        config = self.settings.snapshot()
+        if not self.secrets.get() or not config["tunnel_id"]:
+            self.logs.add("Local checks passed. Hosted checks need a tunnel ID and saved credential.")
+            return {**local, "local_only": True}
         with self.lock:
             active = bool(self.proc and self.proc.poll() is None)
         if not active:
@@ -201,16 +220,19 @@ class Runtime:
 
     def _start(self) -> None:
         with self.lock:
-            if not self.wanted or self.proc and self.proc.poll() is None:
+            if self.quit.is_set() or not self.wanted or self.proc and self.proc.poll() is None:
                 return
+            if self.proc or self.job:
+                self._stop_owned()
+            env = self._environment(with_key=True)
             self.configure()
-            if not self.wanted:
+            if self.quit.is_set() or not self.wanted:
                 return
             config = self.settings.snapshot()
-            env = self._environment(with_key=True)
-            args = [self._tunnel(), "run", "--profile", config["profile"], "--profile-dir", str(self.profile_dir),
+            self._forget_health()
+            self.health_file = self.health_file.with_name("health-" + uuid.uuid4().hex + ".url")
+            args = [self._tunnel(verify=False), "run", "--profile", config["profile"], "--profile-dir", str(self.profile_dir),
                     "--health.listen-addr", "127.0.0.1:0", "--health.url-file", str(self.health_file), "--log.format", "json"]
-            self.health_file.unlink(missing_ok=True)
             handle = win32job.CreateJobObject(None, "Local\\Windows-MCP-Manager-" + uuid.uuid4().hex)
             info = win32job.QueryInformationJobObject(handle, win32job.JobObjectExtendedLimitInformation)
             info["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
@@ -242,6 +264,9 @@ class Runtime:
             self.state = "connecting"
             self.error = ""
             self.last_health = 0
+            self.last_alive = time.monotonic()
+            self.health_ok = False
+            self.ready_since = None
             self.logs.add("Tunnel process started; waiting for readiness", "info")
             threading.Thread(target=self._drain, args=(proc,), daemon=True).start()
 
@@ -268,17 +293,20 @@ class Runtime:
 
     def start(self) -> dict:
         with self.lock:
+            if self.quit.is_set():
+                raise RuntimeError("The manager is closing")
+            if self.proc and self.proc.poll() is None:
+                return self.status()
             self.wanted = True
             self.next_retry = 0
             self.retries = 0
-        try:
-            self._start()
-        except Exception as exc:
-            with self.lock:
+            try:
+                self._start()
+            except Exception as exc:
                 self.wanted = False
                 self.error = self.secrets.redact(str(exc))
                 self.state = "error"
-            raise
+                raise
         return self.status()
 
     def stop(self) -> dict:
@@ -291,11 +319,19 @@ class Runtime:
         self.logs.add("Manager-owned tunnel stopped")
         return {"state": "stopped"}
 
+    def _forget_health(self):
+        try:
+            self.health_file.unlink(missing_ok=True)
+        except PermissionError:
+            self.logs.add("Previous health URL is locked. A new endpoint will be used.", "warn")
+
     def _stop_owned(self) -> None:
         proc = self.proc
         if self.job:
             try:
                 win32job.TerminateJobObject(self.job, 0)
+            except Exception as exc:
+                self.logs.add(f"Closing tunnel job after termination error: {exc}", "warn")
             finally:
                 self.job.Close()
                 self.job = None
@@ -304,7 +340,11 @@ class Runtime:
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 proc.kill()
+                proc.wait(timeout=5)
             self.proc = None
+        self.health_ok = False
+        self.ready_since = None
+        self._forget_health()
 
     def restart(self) -> dict:
         self.stop()
@@ -315,57 +355,106 @@ class Runtime:
             with self.lock:
                 if not self.wanted:
                     continue
-                if self.proc and self.proc.poll() is None:
-                    continue
-                if self.proc:
-                    code = self.proc.returncode
-                    self._stop_owned()
-                    self.logs.add(f"Tunnel exited with code {code}", "warn")
-                    self.state = "reconnecting"
-                    self.health_ok = False
+                active = self.proc and self.proc.poll() is None
+                if not active:
+                    if self.proc:
+                        code = self.proc.returncode
+                        self._stop_owned()
+                        self.error = f"Tunnel exited with code {code}"
+                        self.logs.add(self.error, "warn")
+                        self._schedule()
+                    if not self.wanted or time.monotonic() < self.next_retry:
+                        continue
                     if not self.settings.snapshot()["auto_reconnect"]:
                         self.wanted = False
                         self.state = "stopped"
                         continue
-                if time.monotonic() < self.next_retry:
+                    try:
+                        self._start()
+                    except Exception as exc:
+                        self.error = self.secrets.redact(str(exc))
+                        self.logs.add(self.error, "error")
+                        self._schedule()
                     continue
-                self.retries += 1
-                self.next_retry = time.monotonic() + min(30, 2 ** min(self.retries, 5))
-            try:
-                self._start()
-            except Exception as exc:
-                with self.lock:
-                    self.error = self.secrets.redact(str(exc))
-                    self.state = "error"
-                self.logs.add(self.error, "error")
-                if not self.settings.snapshot()["auto_reconnect"]:
-                    self.wanted = False
+                if time.monotonic() - self.last_health < 2:
+                    continue
+                self.last_health = time.monotonic()
+                proc, url = self.proc, self.health_url()
+            alive, ready, error = self.probe(url)
+            with self.lock:
+                if self.proc is not proc or not self.wanted or proc.poll() is not None:
+                    continue
+                now = time.monotonic()
+                if alive:
+                    self.last_alive = now
+                self.health_ok = ready
+                self.state = "running" if ready else "connecting"
+                self.error = error
+                self.ready_since = (self.ready_since or now) if ready else None
+                if ready and now - self.ready_since >= 60:
+                    self.retries = 0
+                if now - self.last_alive > 120:
+                    self.error = "Tunnel health listener stopped responding"
+                    if self.settings.snapshot()["auto_reconnect"]:
+                        self._stop_owned()
+                        self._schedule()
+
+    def _schedule(self):
+        if not self.settings.snapshot()["auto_reconnect"]:
+            self.wanted = False
+            self.state = "stopped"
+            return
+        self.retries += 1
+        self.next_retry = time.monotonic() + min(30, 2 ** min(self.retries - 1, 5))
+        self.state = "reconnecting"
 
     def health_url(self) -> str:
         try:
-            value = self.health_file.read_text(encoding="utf-8").strip()
-            uri = urllib.parse.urlparse(value)
-            if uri.scheme == "http" and uri.hostname in {"127.0.0.1", "localhost", "::1"} and uri.port:
-                return value.rstrip("/")
+            value = self.health_file.read_text(encoding="utf-8").strip().rstrip("/")
+            if re.fullmatch(r"http://127[.]0[.]0[.]1:[1-9][0-9]{0,4}", value) and urllib.parse.urlparse(value).port:
+                return value
         except (OSError, ValueError):
             pass
         return ""
 
+    @staticmethod
+    def probe(url):
+        if not url:
+            return False, False, ""
+        def fetch(path):
+            conn = http.client.HTTPConnection("127.0.0.1", urllib.parse.urlparse(url).port, timeout=0.8)
+            try:
+                conn.request("GET", path)
+                reply = conn.getresponse()
+                return reply.status, reply.read(32768)
+            finally:
+                conn.close()
+        try:
+            live, _ = fetch("/healthz")
+            if live != 200:
+                return False, False, ""
+            status, body = fetch("/health/control-plane")
+            if status == 404:
+                return True, fetch("/readyz")[0] == 200, "Older tunnel client: control-plane polling unverified"
+            if status != 200:
+                return True, False, "Control-plane status unavailable"
+            details = json.loads(body)["details"]
+            if details.get("http_status") in (401, 403):
+                return True, False, "Tunnel access denied. Check the saved credential and tunnel permissions."
+            if not details.get("last_success") or details.get("consecutive_failures") != 0:
+                return True, False, "Waiting for a successful control-plane poll"
+            return True, fetch("/readyz")[0] == 200, ""
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, http.client.HTTPException):
+            return False, False, "Waiting for the local tunnel health listener"
+
     def status(self) -> dict:
         with self.lock:
             active = bool(self.proc and self.proc.poll() is None)
-            url = self.health_url() if active else ""
-            if active and url and time.monotonic() - self.last_health > 2:
-                self.last_health = time.monotonic()
-                try:
-                    with urllib.request.urlopen(url + "/readyz", timeout=0.7) as reply:
-                        self.health_ok = reply.status == 200
-                except OSError:
-                    self.health_ok = False
-                self.state = "running" if self.health_ok else "connecting"
-            return {"state": self.state, "pid": self.proc.pid if active else None, "ready": self.health_ok,
+            state = self.state if active or self.state != "running" else "stopped"
+            return {"state": state, "pid": self.proc.pid if active else None, "ready": active and self.health_ok,
                     "uptime_seconds": round(time.time() - self.started) if active and self.started else 0,
-                    "health_url": url, "error": self.error, "wanted": self.wanted, "retries": self.retries}
+                    "health_url": self.health_url() if active else "", "error": self.error,
+                    "wanted": self.wanted, "retries": self.retries}
 
     def close(self) -> None:
         self.quit.set()

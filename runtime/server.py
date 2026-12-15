@@ -24,7 +24,18 @@ from PIL import ImageGrab
 from mcp.server import MCPServer
 from mcp.server.mcpserver.utilities.types import Image as MCPImage
 from mcp.types import ToolAnnotations
-from pywinauto import Desktop
+
+for _name in ("CONTROL_PLANE_API_KEY", "OPENAI_ADMIN_KEY"):
+    os.environ.pop(_name, None)
+
+
+def Desktop(*args, **kwargs):
+    try:
+        from pywinauto import Desktop as desktop
+    except Exception as exc:
+        raise RuntimeError("Windows UI Automation is unavailable. Check the Microsoft Visual C++ x64 runtime and UI Automation support.") from exc
+    return desktop(*args, **kwargs)
+
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get("WINDOWS_MCP_HOME", str(Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "WindowsMCP")))
@@ -1353,7 +1364,7 @@ def set_clipboard_text(text: str) -> dict[str, Any]:
     ctypes.memmove(ptr, data, len(data))
     KERNEL32.GlobalUnlock(handle)
     try:
-        owner = win32gui.CreateWindowEx(0, "STATIC", "PC-MCP Clipboard", 0, 0, 0, 0, 0, -3, 0, 0, None)
+        owner = win32gui.CreateWindowEx(0, "STATIC", "Windows MCP Clipboard", 0, 0, 0, 0, 0, -3, 0, 0, None)
     except Exception:
         KERNEL32.GlobalFree(handle)
         raise

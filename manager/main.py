@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import hashlib
+import json
+import time
 import os
 import subprocess
 import sys
@@ -11,6 +14,26 @@ from pathlib import Path
 
 from .runtime import is_admin, resource_root
 from .service import BridgeAPI, Service
+from .interface import Interface
+from .storage import home_path, write_json
+
+
+def claim(home):
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = kernel.CreateMutexW
+    create.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+    create.restype = ctypes.c_void_p
+    name = "Local\\WindowsMCP-" + hashlib.sha256(str(home.resolve()).casefold().encode()).hexdigest()
+    for _ in range(25 if is_admin() else 1):
+        ctypes.set_last_error(0)
+        handle = create(None, 0, name)
+        if not handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+        if ctypes.get_last_error() != 183:
+            return handle
+        kernel.CloseHandle(ctypes.c_void_p(handle))
+        time.sleep(0.1)
+    return None
 
 
 def webview_present() -> bool:
@@ -40,10 +63,35 @@ def run() -> None:
     parser.add_argument("--auto-start", action="store_true")
     parser.add_argument("--safe-mode", action="store_true")
     parser.add_argument("--ui-test-report", default="")
+    parser.add_argument("--check-install", default="")
     args = parser.parse_args()
     if args.home:
         os.environ["WINDOWS_MCP_MANAGER_HOME"] = str(Path(args.home).resolve())
+    owner = claim(home_path())
+    if not owner:
+        ctypes.windll.user32.MessageBoxW(None, "Windows MCP is already open for this profile.", "Windows MCP", 0x40)
+        return
     service = Service()
+    try:
+        service.interface = Interface(resource_root() / "assets")
+    except (OSError, RuntimeError) as exc:
+        service.close()
+        ctypes.windll.user32.MessageBoxW(None, str(exc), "Windows MCP interface", 0x10)
+        raise SystemExit(1) from exc
+    if args.check_install:
+        try:
+            info = service.runtime.preflight()
+            tunnel = service.runtime._tunnel()
+            report = {"version": service.status()["version"], "tools": len(service.tools()),
+                      "assets": service.interface.digest, "stdio": json.loads(service.stdio_config()),
+                      "runtime": info, "tunnel": tunnel}
+            write_json(Path(args.check_install), report)
+        except Exception as exc:
+            write_json(Path(args.check_install), {"error": service.secrets.redact(str(exc))})
+            raise SystemExit(1)
+        finally:
+            service.close()
+        return
     if service.settings.snapshot()["admin_mode"] and not is_admin() and not args.safe_mode:
         try:
             service.elevate()
@@ -77,21 +125,25 @@ def run() -> None:
                 service.close()
                 ctypes.windll.user32.MessageBoxW(None, str(exc), "WebView2 setup", 0x10)
                 return
-    window = webview.create_window("Windows MCP Manager", url=str(root / "assets" / "index.html"),
+    window = webview.create_window("Windows MCP Manager", url=service.interface,
                                    js_api=BridgeAPI(service), width=1100, height=790, min_size=(900, 620),
                                    background_color="#0a0a0a", text_select=True, minimized=args.start_minimized)
     service.window = window
     window.events.closed += service.close
 
+    loaded = threading.Event()
+
     def on_loaded():
-        if args.auto_start or service.settings.snapshot()["auto_start"]:
-            if service.secrets.get():
+        if loaded.is_set():
+            return
+        loaded.set()
+        config = service.settings.snapshot()
+        if not args.safe_mode and (args.auto_start or config["auto_start"]):
+            if config["tunnel_id"] and service.secrets.get():
                 service.operation("start", service.runtime.start)
             else:
-                service.logs.add("Automatic start skipped: import a tunnel credential in ChatGPT Tunnel", "warn")
+                service.logs.add("Saved tunnel identity or credential unavailable. Local stdio remains available.", "warn")
         if args.ui_test_report:
-            import json
-            import time
             def check():
                 try:
                     deadline = time.monotonic() + 15
