@@ -125,7 +125,7 @@ class Secrets:
         with self.lock:
             chosen = value.strip() or self.value
             if not chosen:
-                raise ValueError("Import a tunnel credential first")
+                raise ValueError("Enter a runtime API key or import a credential first")
             if remember:
                 blob = win32crypt.CryptProtectData(chosen.encode("utf-8"), "Windows MCP runtime key", self.entropy, None, None, 0)
                 token = win32security.OpenProcessToken(win32api.GetCurrentProcess(), win32con.TOKEN_QUERY)

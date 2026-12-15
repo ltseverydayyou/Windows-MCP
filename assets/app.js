@@ -68,21 +68,19 @@ function updateStatus(state){
   badge('readyBadge',rt.ready?'CONNECTED':rt.pid?'CONNECTING':'OFFLINE',rt.ready?'good':rt.pid?'warn':'');
   badge('runtimeBadge',state.server_installed?'READY':'MISSING',state.server_installed?'good':'bad');
   badge('tunnelBadge',state.tunnel_installed?'INSTALLED':'NOT INSTALLED',state.tunnel_installed?'good':'warn');
-  badge('credentialBadge',state.has_key?'AVAILABLE':'NOT IMPORTED',state.has_key?'good':'warn');
+  badge('credentialBadge',state.has_key?'AVAILABLE':'MISSING',state.has_key?'good':'warn');
   badge('adminBadge',state.is_admin?'ACTIVE':config.admin_mode?'ON NEXT LAUNCH':'OFF',state.is_admin?'warn':'');
   text('adminNote',state.is_admin?'To return to standard privileges, turn the launch option off and reopen the app normally.':'Windows will ask for approval before opening the elevated manager.');
   $('runAdmin').disabled=state.is_admin;$('healthButton').disabled=!rt.health_url;
   text('runtimePath',state.server_command.join(' '));text('dataPath',state.data_dir);text('uptime',duration(rt.uptime_seconds));
-  text('connectionHint',rt.ready?'The tunnel is ready for ChatGPT tool discovery.':config.tunnel_id?(state.has_key?'Start the tunnel to connect.':'Import a tunnel credential in ChatGPT Tunnel.'):'Save your tunnel ID before connecting.');
+  text('connectionHint',rt.ready?'The tunnel is ready for ChatGPT tool discovery.':config.tunnel_id?(state.has_key?'Start the tunnel to connect.':'Enter an API key or import a credential in ChatGPT Tunnel.'):'Save your tunnel ID before connecting.');
   $('restartBanner').classList.toggle('hidden',!state.needs_restart);
   $('runtimeError').classList.toggle('hidden',!(rt.error||state.credential_error));text('runtimeError',rt.error||state.credential_error);
   const access=$('accessSummary');access.replaceChildren();
   for(const [key,title] of permissions.filter(([key])=>config[key]!==false).slice(0,5)){const item=document.createElement('span');item.textContent=title;access.append(item);}
   const active=state.operations.find(op=>op.state==='running');
   $('operationBanner').classList.toggle('hidden',!active);text('operationText',active?({'install':'Installing required components','update_tunnel':'Installing the official tunnel client','preflight':'Checking the Windows MCP runtime','configure':'Configuring your tunnel profile','doctor':'Running tunnel diagnostics','start':'Starting the tunnel','restart':'Restarting the tunnel'}[active.name]||'Working')+'…':'');
-  for(const button of document.querySelectorAll('[data-op]'))button.disabled=!!active||(['start','restart'].includes(button.dataset.op)&&!state.has_key);
-  $('importCredential').disabled=!!active||!!rt.wanted;
-  $('clearCredential').disabled=!!active||!!rt.wanted||!state.has_key;
+  keyControls();
   for(const op of state.operations){
     if(op.state==='running'||vm.seen.has(op.id))continue;
     vm.seen.add(op.id);if(vm.seen.size>50)vm.seen.delete(vm.seen.values().next().value);
@@ -123,10 +121,35 @@ async function identity(quiet=false){
   if(current&&current.tunnel_id===tunnel_id&&current.profile===profile)return;
   await save({tunnel_id,profile},quiet?'':'Tunnel identity saved');
 }
+function keyControls(){
+  const state=vm.status;
+  if(!state)return;
+  const busy=state.operations.some(op=>op.state==='running');
+  const locked=busy||!!state.runtime.wanted||!!state.runtime.pid;
+  const field=$('runtimeKey'),typed=!!field.value.trim();
+  field.disabled=locked;
+  field.placeholder=state.has_key?'Key available - paste to replace':'Paste API key';
+  $('rememberCredential').disabled=locked;
+  $('saveKey').textContent=$('rememberCredential').checked?'Save API key':'Use for session';
+  $('saveKey').disabled=locked||!typed;
+  $('importCredential').disabled=locked;
+  $('clearCredential').disabled=locked||!state.has_key;
+  for(const button of document.querySelectorAll('[data-op]'))button.disabled=busy||(['start','restart'].includes(button.dataset.op)&&!state.has_key&&!typed);
+}
+async function submitKey(){
+  const field=$('runtimeKey'),value=field.value.trim();
+  if(!value)return;
+  const remember=$('rememberCredential').checked;
+  await api('set_key',{value,remember});
+  if(field.value.trim()===value)field.value='';
+  await refresh();
+  toast(remember?'API key saved':'API key set for this session');
+}
 async function runOperation(name){
   if(['configure','doctor','start','restart'].includes(name)){
     await identity(true);
   }
+  if(['doctor','start','restart'].includes(name))await submitKey();
   await api(name);await refresh();
 }
 function category(name){
@@ -182,8 +205,11 @@ function bind(){
   on('browseTunnel','click',async()=>{const path=await api('browse',{kind:'tunnel'});if(path)$('tunnelPath').value=path;});
   on('saveTunnelPath','click',()=>save({tunnel_client:$('tunnelPath').value.trim()},'Tunnel client path saved'));
   on('saveIdentity','click',()=>identity());
-  on('importCredential','click',async()=>{const result=await api('import_credential',{remember:$('rememberCredential').checked});if(result.imported){await refresh();toast('Tunnel credential imported');}});
-  on('clearCredential','click',async()=>{await api('clear_credential');await refresh();toast('Tunnel credential removed');});
+  on('runtimeKey','input',keyControls);
+  on('rememberCredential','change',keyControls);
+  on('saveKey','click',submitKey);
+  on('importCredential','click',async()=>{const result=await api('import_credential',{remember:$('rememberCredential').checked});if(result.imported){$('runtimeKey').value='';await refresh();toast('Tunnel credential imported');}});
+  on('clearCredential','click',async()=>{await api('clear_credential');$('runtimeKey').value='';await refresh();toast('Tunnel credential removed');});
   on('importExisting','click',async()=>{await api('import_existing',{import_key:$('importKey').checked});vm.initial=true;await refresh();toast('Existing setup imported');});
   on('addFolder','click',async()=>{const folder=await api('browse',{kind:'folder'});if(folder){const paths=$('allowedRoots').value.split('\n').map(v=>v.trim()).filter(Boolean);if(!paths.some(v=>v.toLowerCase()===folder.toLowerCase()))paths.push(folder);$('allowedRoots').value=paths.join('\n');}});
   on('savePermissions','click',()=>save({admin_mode:$('adminMode').checked,allow_all_filesystem:$('allFiles').checked,

@@ -79,7 +79,7 @@ class Runtime:
         if with_key:
             value = self.secrets.get()
             if not value:
-                raise ValueError("Import a tunnel credential in ChatGPT Tunnel before connecting")
+                raise ValueError("Enter a runtime API key or import a tunnel credential in ChatGPT Tunnel before connecting")
             env["CONTROL_PLANE_API_KEY"] = value
         return env
 

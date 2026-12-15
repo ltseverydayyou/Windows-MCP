@@ -119,6 +119,13 @@ class Service:
         return command + ["--home", str(self.home)]
 
     def set_key(self, value: str, remember: bool) -> dict:
+        if (status := self.runtime.status()).get("wanted") or status["pid"]:
+            raise RuntimeError("Stop the tunnel before replacing its credential")
+        if not isinstance(value, str) or not isinstance(remember, bool):
+            raise ValueError("Invalid runtime API key settings")
+        value = value.strip()
+        if not value or len(value) > 8192 or any(not "!" <= ch <= "~" for ch in value):
+            raise ValueError("Enter one runtime API key without spaces")
         self.secrets.set(value, remember)
         self.settings.update({"remember_key": remember})
         self.logs.add("Runtime key stored " + ("with Windows user encryption" if remember else "for this session"), "ok")
@@ -301,6 +308,7 @@ class BridgeAPI:
             actions = {"status": service.status, "tools": service.tools,
                        "save_settings": lambda: service.save_settings(data.get("changes", {})),
                        "import_existing": lambda: service.import_existing(bool(data.get("import_key", False))),
+                       "set_key": lambda: service.set_key(data.get("value"), data.get("remember", False)),
                        "import_credential": lambda: service.import_credential(bool(data.get("remember", True))),
                        "clear_credential": service.clear_key,
                        "clear_interface": lambda: {"path": service.interface.refresh()},

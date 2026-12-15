@@ -13,7 +13,7 @@ The manager uses the same dark sidebar, cards, typography, and accent styling as
 3. Open `WindowsMCP.exe`.
 4. In **Setup**, click **Install all required** to check the bundled server and prepare the tunnel client.
 5. Open **ChatGPT Tunnel**, save your tunnel ID.
-6. Import a tunnel credential if none is available, then configure the profile, run diagnostics, and start the tunnel.
+6. Enter a runtime API key or import a credential if none is available, then configure the profile, run diagnostics, and start the tunnel.
 
 The Windows package includes Python, all MCP dependencies, the desktop UI, the official checksum-verified OpenAI tunnel client, and a Microsoft-signed WebView2 bootstrapper. You do not need a separate Python installation. Internet access is needed for the tunnel and, if missing, the WebView2 runtime installation.
 
@@ -51,7 +51,7 @@ See the [official Secure MCP Tunnel documentation](https://developers.openai.com
 
 ## Tunnel credentials
 
-Existing Windows MCP credentials encrypted with Windows DPAPI are reused. For a fresh install, open **ChatGPT Tunnel / Import tunnel credential** and select a UTF-8 text file containing a restricted runtime credential. The manager can remember it encrypted with Windows DPAPI, or keep it only for the current session. You can also import the encrypted credential from an existing PC MCP setup in **Setup**. The official tunnel requires runtime authentication, but no environment variable needs to be configured manually. The source credential file is left unchanged.
+Existing Windows MCP credentials encrypted with Windows DPAPI are reused. In **ChatGPT Tunnel**, paste your restricted runtime key into **Runtime API key**. Choose **Save API key** or uncheck **Remember securely** and choose **Use for session**. Diagnostics and Start also apply the entered key. Leave it blank to reuse the current key. **Import tunnel credential** still accepts a UTF-8 text file. The manager can remember it encrypted with Windows DPAPI, or keep it only for the current session. You can also import the encrypted credential from an existing PC MCP setup in **Setup**. The official tunnel requires runtime authentication, but no environment variable needs to be configured manually. The source credential file is left unchanged.
 
 The manager supplies the [official runtime credential](https://github.com/openai/tunnel-client/blob/v0.0.23/docs/configuration.md#control-plane) only to the client for hosted diagnostics and connection. The bundled client is v0.0.23. Connection status checks readiness and successful control-plane polling. Status responses, logs, stdio configuration, and diagnostic exports exclude the value.
 

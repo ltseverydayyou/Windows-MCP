@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from manager.runtime import Runtime
-from manager.service import Service
+from manager.service import BridgeAPI, Service
 
 
 class TunnelCredentialTests(unittest.TestCase):
@@ -46,6 +46,29 @@ class TunnelCredentialTests(unittest.TestCase):
             self.service.import_credential()
         self.service.browse.assert_not_called()
 
+    def test_typed_key_is_write_only(self):
+        del self.service.set_key
+        self.service.secrets, self.service.logs, self.service.settings = Mock(), Mock(), Mock()
+        api = BridgeAPI(self.service)
+        for remember in (True, False):
+            result = api.call("set_key", {"value": "  test-runtime-key  ", "remember": remember})
+            self.assertEqual(result, {"ok": True, "data": {"has_key": True, "remember_key": remember}})
+            self.service.secrets.set.assert_called_with("test-runtime-key", remember)
+            self.service.settings.update.assert_called_with({"remember_key": remember})
+            self.assertNotIn("test-runtime-key", str(self.service.logs.mock_calls))
+
+    def test_invalid_key_or_active_tunnel_preserves_credentials(self):
+        del self.service.set_key
+        self.service.secrets = Mock()
+        for value in (None, "", "a b", "a\x00b", "x" * 8193, "a\nb"):
+            with self.assertRaises(ValueError):
+                self.service.set_key(value, True)
+        for status in ({"pid": 42}, {"pid": None, "wanted": True}):
+            self.service.runtime.status.return_value = status
+            with self.assertRaises(RuntimeError):
+                self.service.set_key("replacement", True)
+        self.service.secrets.set.assert_not_called()
+
     def test_internal_environment_only(self):
         runtime = Runtime.__new__(Runtime)
         runtime.home = Path(".")
@@ -56,7 +79,7 @@ class TunnelCredentialTests(unittest.TestCase):
             self.assertEqual(runtime._environment(True)["CONTROL_PLANE_API_KEY"], "test-runtime-credential")
             self.assertEqual(os.environ["CONTROL_PLANE_API_KEY"], "test-inherited")
             runtime.secrets.get.return_value = ""
-            with self.assertRaisesRegex(ValueError, "Import a tunnel credential"):
+            with self.assertRaisesRegex(ValueError, "Enter a runtime API key"):
                 runtime._environment(True)
 
 
