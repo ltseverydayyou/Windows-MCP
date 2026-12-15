@@ -88,7 +88,7 @@ def run() -> None:
             if service.secrets.get():
                 service.operation("start", service.runtime.start)
             else:
-                service.logs.add("Automatic start needs a remembered runtime key; enter it in the Tunnel tab", "warn")
+                service.logs.add("Automatic start skipped: import a tunnel credential in ChatGPT Tunnel", "warn")
         if args.ui_test_report:
             import json
             import time

@@ -76,7 +76,7 @@ class Runtime:
         if with_key:
             value = self.secrets.get()
             if not value:
-                raise ValueError("Set CONTROL_PLANE_API_KEY in the manager's launch environment or import an existing encrypted PC MCP credential")
+                raise ValueError("Import a tunnel credential in ChatGPT Tunnel before connecting")
             env["CONTROL_PLANE_API_KEY"] = value
         return env
 
@@ -267,8 +267,6 @@ class Runtime:
             proc.stdout.close()
 
     def start(self) -> dict:
-        if not self.secrets.get():
-            raise ValueError("Set CONTROL_PLANE_API_KEY in the manager's launch environment or import an existing encrypted PC MCP credential")
         with self.lock:
             self.wanted = True
             self.next_retry = 0

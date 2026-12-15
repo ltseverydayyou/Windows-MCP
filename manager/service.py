@@ -116,6 +116,25 @@ class Service:
         self.logs.add("Runtime key stored " + ("with Windows user encryption" if remember else "for this session"), "ok")
         return {"has_key": True, "remember_key": remember}
 
+    def import_credential(self, remember: bool = True) -> dict:
+        if self.runtime.status()["pid"]:
+            raise RuntimeError("Stop the tunnel before replacing its credential")
+        path = self.browse("credential")
+        if not path:
+            return {"imported": False}
+        with Path(path).open("rb") as stream:
+            raw = stream.read(32769)
+        if len(raw) > 32768:
+            raise ValueError("Credential file is too large")
+        try:
+            value = raw.decode("utf-8-sig").strip()
+        except UnicodeError:
+            raise ValueError("Select a UTF-8 text file containing one runtime credential") from None
+        if not value or len(value) > 8192 or any(ch.isspace() for ch in value):
+            raise ValueError("Select a text file containing one runtime credential")
+        self.set_key(value, remember)
+        return {"imported": True, "has_key": True, "remember_key": remember}
+
     def clear_key(self) -> dict:
         if self.runtime.status()["pid"]:
             raise RuntimeError("Stop the tunnel before removing its key")
@@ -200,6 +219,8 @@ class Service:
             result = self.window.create_file_dialog(webview.FileDialog.FOLDER)
         elif kind == "tunnel":
             result = self.window.create_file_dialog(webview.FileDialog.OPEN, file_types=("Windows executable (*.exe)",))
+        elif kind == "credential":
+            result = self.window.create_file_dialog(webview.FileDialog.OPEN, file_types=("Credential files (*.txt;*.key)", "All files (*.*)"))
         else:
             raise ValueError("Unknown picker")
         return result[0] if result else ""
@@ -267,6 +288,8 @@ class BridgeAPI:
             actions = {"status": service.status, "tools": service.tools,
                        "save_settings": lambda: service.save_settings(data.get("changes", {})),
                        "import_existing": lambda: service.import_existing(bool(data.get("import_key", False))),
+                       "import_credential": lambda: service.import_credential(bool(data.get("remember", True))),
+                       "clear_credential": service.clear_key,
                        "browse": lambda: service.browse(data.get("kind", "folder")),
                        "open_link": lambda: service.open_link(data.get("name", "")),
                        "open_folder": lambda: service.open_folder(data.get("name", "data")),

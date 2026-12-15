@@ -13,7 +13,7 @@ The manager uses the same dark sidebar, cards, typography, and accent styling as
 3. Open `WindowsMCP.exe`.
 4. In **Setup**, click **Install all required** to check the bundled server and prepare the tunnel client.
 5. Open **ChatGPT Tunnel**, save your tunnel ID.
-6. Configure the profile, run diagnostics, and start the tunnel.
+6. Import a tunnel credential if none is available, then configure the profile, run diagnostics, and start the tunnel.
 
 The Windows package includes Python, all MCP dependencies, the desktop UI, the official checksum-verified OpenAI tunnel client, and a Microsoft-signed WebView2 bootstrapper. You do not need a separate Python installation. Internet access is needed for the tunnel and, if missing, the WebView2 runtime installation.
 
@@ -45,7 +45,7 @@ See the [official Secure MCP Tunnel documentation](https://developers.openai.com
 
 ## Tunnel credentials
 
-Existing Windows MCP credentials encrypted with Windows DPAPI are reused. For a fresh install or to test a replacement credential, start the manager from a process with `CONTROL_PLANE_API_KEY` set. The manager consumes the value at launch and holds it for that session. You can also import the encrypted credential from an existing PC MCP setup in **Setup**.
+Existing Windows MCP credentials encrypted with Windows DPAPI are reused. For a fresh install, open **ChatGPT Tunnel ��� Import tunnel credential** and select a UTF-8 text file containing a restricted runtime credential. The manager can remember it encrypted with Windows DPAPI, or keep it only for the current session. You can also import the encrypted credential from an existing PC MCP setup in **Setup**. The official tunnel requires runtime authentication, but no environment variable needs to be configured manually. The source credential file is left unchanged.
 
 The manager uses an environment reference when starting the tunnel client. Status responses, logs, stdio configuration, and diagnostic exports exclude the value.
 

@@ -68,18 +68,21 @@ function updateStatus(state){
   badge('readyBadge',rt.ready?'CONNECTED':rt.pid?'CONNECTING':'OFFLINE',rt.ready?'good':rt.pid?'warn':'');
   badge('runtimeBadge',state.server_installed?'READY':'MISSING',state.server_installed?'good':'bad');
   badge('tunnelBadge',state.tunnel_installed?'INSTALLED':'NOT INSTALLED',state.tunnel_installed?'good':'warn');
+  badge('credentialBadge',state.has_key?'AVAILABLE':'NOT IMPORTED',state.has_key?'good':'warn');
   badge('adminBadge',state.is_admin?'ACTIVE':config.admin_mode?'ON NEXT LAUNCH':'OFF',state.is_admin?'warn':'');
   text('adminNote',state.is_admin?'To return to standard privileges, turn the launch option off and reopen the app normally.':'Windows will ask for approval before opening the elevated manager.');
   $('runAdmin').disabled=state.is_admin;$('healthButton').disabled=!rt.health_url;
   text('runtimePath',state.server_command.join(' '));text('dataPath',state.data_dir);text('uptime',duration(rt.uptime_seconds));
-  text('connectionHint',rt.ready?'The tunnel is ready for ChatGPT tool discovery.':config.tunnel_id?'Start the tunnel to connect.':'Save your tunnel ID before connecting.');
+  text('connectionHint',rt.ready?'The tunnel is ready for ChatGPT tool discovery.':config.tunnel_id?(state.has_key?'Start the tunnel to connect.':'Import a tunnel credential in ChatGPT Tunnel.'):'Save your tunnel ID before connecting.');
   $('restartBanner').classList.toggle('hidden',!state.needs_restart);
   $('runtimeError').classList.toggle('hidden',!rt.error);text('runtimeError',rt.error);
   const access=$('accessSummary');access.replaceChildren();
   for(const [key,title] of permissions.filter(([key])=>config[key]!==false).slice(0,5)){const item=document.createElement('span');item.textContent=title;access.append(item);}
   const active=state.operations.find(op=>op.state==='running');
   $('operationBanner').classList.toggle('hidden',!active);text('operationText',active?({'install':'Installing required components','update_tunnel':'Installing the official tunnel client','preflight':'Checking the Windows MCP runtime','configure':'Configuring your tunnel profile','doctor':'Running tunnel diagnostics','start':'Starting the tunnel','restart':'Restarting the tunnel'}[active.name]||'Working')+'…':'');
-  for(const button of document.querySelectorAll('[data-op]'))button.disabled=!!active;
+  for(const button of document.querySelectorAll('[data-op]'))button.disabled=!!active||(['start','restart','doctor'].includes(button.dataset.op)&&!state.has_key);
+  $('importCredential').disabled=!!active||!!rt.pid;
+  $('clearCredential').disabled=!!active||!!rt.pid||!state.has_key;
   for(const op of state.operations){
     if(op.state==='running'||vm.seen.has(op.id))continue;
     vm.seen.add(op.id);if(vm.seen.size>50)vm.seen.delete(vm.seen.values().next().value);
@@ -174,6 +177,8 @@ function bind(){
   on('browseTunnel','click',async()=>{const path=await api('browse',{kind:'tunnel'});if(path)$('tunnelPath').value=path;});
   on('saveTunnelPath','click',()=>save({tunnel_client:$('tunnelPath').value.trim()},'Tunnel client path saved'));
   on('saveIdentity','click',()=>identity());
+  on('importCredential','click',async()=>{const result=await api('import_credential',{remember:$('rememberCredential').checked});if(result.imported){await refresh();toast('Tunnel credential imported');}});
+  on('clearCredential','click',async()=>{await api('clear_credential');await refresh();toast('Tunnel credential removed');});
   on('importExisting','click',async()=>{await api('import_existing',{import_key:$('importKey').checked});vm.initial=true;await refresh();toast('Existing setup imported');});
   on('addFolder','click',async()=>{const folder=await api('browse',{kind:'folder'});if(folder){const paths=$('allowedRoots').value.split('\n').map(v=>v.trim()).filter(Boolean);if(!paths.some(v=>v.toLowerCase()===folder.toLowerCase()))paths.push(folder);$('allowedRoots').value=paths.join('\n');}});
   on('savePermissions','click',()=>save({admin_mode:$('adminMode').checked,allow_all_filesystem:$('allFiles').checked,
