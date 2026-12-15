@@ -15,3 +15,36 @@ windows-package:
     paths:
       - dist/Windows-MCP-*-win-x64.zip
       - dist/SHA256SUMS.txt
+
+windows-replace-release:
+  stage: build
+  tags:
+    - saas-windows-medium-amd64
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+  resource_group: windows-release
+  timeout: 1h
+  script:
+    - |
+      if (-not (Get-Command py.exe -ErrorAction SilentlyContinue)) {
+        choco install python312 -y --no-progress
+        if ($LASTEXITCODE -ne 0) { throw 'Python installation failed' }
+        $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
+      }
+      py.exe -3.12 -c "import sys; print(sys.version)"
+      if ($LASTEXITCODE -ne 0) {
+        choco install python312 -y --no-progress
+        if ($LASTEXITCODE -ne 0) { throw 'Python 3.12 installation failed' }
+        $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
+      }
+    - powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1
+    - .\.venv\Scripts\python.exe -X utf8 scripts/publish-existing-release.py
+  artifacts:
+    when: always
+    name: Windows-MCP-$CI_COMMIT_SHORT_SHA
+    expire_in: 30 days
+    paths:
+      - dist/Windows-MCP-*-win-x64.zip
+      - dist/SHA256SUMS.txt
