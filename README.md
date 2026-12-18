@@ -78,6 +78,9 @@ Open the **Claude** tab.
 - **Claude Code.** **Add to Claude Code** runs `claude mcp add-json --scope user windows-mcp …`. **Copy command** gives a PowerShell-ready line instead.
 - **Ask Claude.** Write a prompt, or pick a preset or saved prompt, and choose a model. The app opens Claude Code in a new console window with that prompt. Arguments are passed directly to Claude Code, never through cmd.exe or PowerShell. An npm `claude.cmd` shim is resolved to `node cli.js`. Saved prompts are stored in the manager profile folder.
 
+- **Chats.** The Claude tab lists your Claude Code sessions from `%USERPROFILE%\.claude`, including ones started in a terminal. You can open, continue, stop, rename (stored separately in the manager profile) and delete them, or reopen a session in a console with `claude --resume`. Replies stream from `claude -p --output-format stream-json`, with a model, a permission mode and an option to allow `mcp__windows-mcp` tools for each message.
+- **Models.** **Check available models** sends one tiny test prompt per model and shows which ones your plan can use, along with the version each alias resolves to. The chat model picker greys out unavailable ones.
+
 No OpenAI tunnel or credential is needed for Claude.
 
 ## Local stdio clients

@@ -33,6 +33,7 @@ function navigate(view){
   text('topSection',labels[view]);
   if(view==='tools')renderTools();
   if(view==='claude')claudeRefresh().catch(showError);
+  if(window.claudeChat){if(view==='claude')claudeChat.show();else claudeChat.hide();}
 }
 function appearance(config){
   const color=config.accent||'#3b82f6';
@@ -208,7 +209,7 @@ function renderClaude(st){
   text('claudeCliPath',cli?'Claude Code: '+st.cli:'Claude Code was not found on PATH. Install it, then reopen this tab.');
   const found=st.desktop.filter(d=>d.installed);
   text('claudeDesktopPath',found.length?found.map(d=>d.path).join('\n'):'Claude Desktop config folder not found. Install Claude Desktop and open it once.');
-  for(const id of ['claudeAsk','claudeCodeAdd','claudeCodeRemove'])$(id).disabled=claudeVm.busy||!cli;
+  for(const id of ['claudeAsk','claudeChatAsk','claudeCodeAdd','claudeCodeRemove'])$(id).disabled=claudeVm.busy||!cli;
   $('claudeCodeRemove').disabled=claudeVm.busy||!st.code_configured;
   $('claudeDesktopAdd').disabled=claudeVm.busy||!st.desktop_installed;
   $('claudeDesktopRemove').disabled=claudeVm.busy||!st.desktop_configured;
@@ -234,6 +235,10 @@ async function claudeRun(action,payload,message){
 }
 function claudePrompt(){const value=$('claudePrompt').value.trim();if(!value){$('claudePrompt').focus();throw Error('Write a prompt first');}return value;}
 function bindClaude(){
+  window.claudeChat=new ClaudeChat({root:$('claudeChats'),device:'PC',toast:(m,e)=>toast(m,!!e),
+    call:(method,path,body)=>api('claude_chats',{method,path,body:body||{}}),
+    openTerminal:session=>api('claude_resume',{session})});
+  on('claudeChatAsk','click',()=>{const prompt=claudePrompt();claudeChat.compose(prompt);claudeChat.model.value=$('claudeModel').value;claudeChat.send();$('claudeChats').scrollIntoView({behavior:'smooth'});});
   $('claudePresets').replaceChildren(...CLAUDE_PRESETS.map(([title,body])=>{const b=document.createElement('button');b.className='chip';b.textContent=title;b.addEventListener('click',()=>{$('claudePrompt').value=body;$('claudePrompt').focus();});return b;}));
   on('claudeAsk','click',()=>claudeRun('claude_ask',{prompt:claudePrompt(),model:$('claudeModel').value},'Claude Code is opening in a new window'));
   on('claudeSavePrompt','click',async()=>{renderSaved(await api('claude_save_prompt',{prompt:claudePrompt(),title:$('claudeTitle').value}));$('claudeTitle').value='';toast('Prompt saved');});

@@ -12,7 +12,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import claude
+from . import claude, claude_bridge
 from .downloads import find_tunnel
 from .runtime import Runtime, is_admin, resource_root, server_command
 from .storage import DEFAULTS, PERMISSIONS, VERSION, Logs, Secrets, Settings, home_path
@@ -41,6 +41,8 @@ class Service:
         self.lock = threading.RLock()
         self.needs_restart = False
         self.prompts = claude.Prompts(self.home)
+        self.chats = claude_bridge.Bridge([], self.home / "claude", "windows-mcp",
+                                          popen_flags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.logs.add("Windows MCP Manager " + VERSION + " started")
 
     def status(self) -> dict:
@@ -244,6 +246,20 @@ class Service:
         self.logs.add("Opened Claude Code with a prompt", "ok")
         return result
 
+    def claude_chats(self, method, path, body) -> dict:
+        if method not in {"GET", "POST", "DELETE"} or not isinstance(path, str) or not path.startswith("/"):
+            raise ValueError("Invalid chat request")
+        cli = claude.find_cli()
+        self.chats.command = claude.launcher(cli) if cli else []
+        return self.chats.handle(method, path, body if isinstance(body, dict) else {})
+
+    def claude_resume(self, session) -> dict:
+        if not isinstance(session, str) or not claude_bridge.SID.match(session):
+            raise ValueError("Invalid session id")
+        argv = claude.launcher(claude.find_cli()) + ["--resume", session]
+        subprocess.Popen(argv, cwd=str(Path.home()), creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0), close_fds=True)
+        return {"launched": True}
+
     def copy_text(self, text: str) -> dict:
         import win32clipboard
         import win32gui
@@ -327,6 +343,9 @@ class Service:
         return {"path": str(path)}
 
     def close(self) -> None:
+        for run in list(self.chats.runs.values()):
+            if run["state"] == "running":
+                run["proc"].terminate()
         self.runtime.close()
         self.pool.shutdown(wait=False, cancel_futures=True)
 
@@ -355,6 +374,8 @@ class BridgeAPI:
                        "clear_logs": lambda: service.logs.clear(), "stdio_config": service.stdio_config,
                        "copy_stdio": service.copy_stdio,
                        "claude_status": service.claude_status,
+                       "claude_chats": lambda: service.claude_chats(data.get("method"), data.get("path"), data.get("body")),
+                       "claude_resume": lambda: service.claude_resume(data.get("session")),
                        "claude_desktop": lambda: service.claude_desktop(data.get("enable", True) is not False),
                        "claude_code": lambda: service.claude_code(data.get("enable", True) is not False),
                        "claude_ask": lambda: service.claude_ask(data.get("prompt"), data.get("model", "")),

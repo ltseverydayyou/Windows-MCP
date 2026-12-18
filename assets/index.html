@@ -7,6 +7,8 @@
 <title>Windows MCP Manager</title>
 <link rel="stylesheet" href="dashboard.css">
 <link rel="stylesheet" href="manager.css">
+<link rel="stylesheet" href="claude-chat.css">
+<script src="claude-chat.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body class="dashboard-density-compact">
@@ -63,11 +65,12 @@
 
   <section class="view" id="view-claude">
     <div class="hero"><div><h1>Claude</h1><p class="subtitle">Connect Claude Desktop or Claude Code to this PC, and send prompts from here.</p></div><button class="button" data-link="claude_docs">MCP guide ↗</button></div>
-    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Ask Claude</h2><p class="subtitle">Opens Claude Code in a new window with your prompt. Claude can use this PC’s Windows MCP tools.</p></div><span class="badge" id="claudeAskBadge">CHECKING</span></div>
+    <div id="claudeChats"></div>
+    <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Quick prompts</h2><p class="subtitle">Start a chat here, or open Claude Code in a terminal window. Claude can use this PC’s Windows MCP tools.</p></div><span class="badge" id="claudeAskBadge">CHECKING</span></div>
       <div class="prompt-chips" id="claudePresets"></div>
       <div class="settings-field"><label for="claudePrompt">Prompt</label><textarea id="claudePrompt" rows="5" maxlength="16000" placeholder="e.g. Find the largest files in my Downloads folder and suggest what to clean up" spellcheck="true"></textarea><span class="field-note">Ctrl+Enter sends the prompt.</span></div>
       <div class="settings-control-grid two-col"><div class="settings-field"><label for="claudeTitle">Prompt name (for saving)</label><input id="claudeTitle" maxlength="60" placeholder="Optional" autocomplete="off"></div><div class="settings-field"><label for="claudeModel">Model</label><select id="claudeModel"><option value="">Default</option><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select></div></div>
-      <div class="action-grid"><button class="button primary" id="claudeAsk">Ask Claude</button><button class="button" id="claudeSavePrompt">Save prompt</button><button class="button" id="claudeClearPrompt">Clear</button></div>
+      <div class="action-grid"><button class="button primary" id="claudeChatAsk">Chat in app</button><button class="button" id="claudeAsk">Open in terminal</button><button class="button" id="claudeSavePrompt">Save prompt</button><button class="button" id="claudeClearPrompt">Clear</button></div>
       <h2 class="claude-subhead">Saved prompts</h2><div class="saved-prompts" id="claudeSaved"><p class="empty">No saved prompts yet.</p></div></div></div>
     <div class="two-col">
       <div class="settings-card"><div class="settings-card-body"><div class="card-heading"><div><h2>Claude Desktop</h2><p class="subtitle">Adds Windows MCP to Claude Desktop’s config. Your other servers and settings are kept, and the previous file is saved as <code>.bak</code>.</p></div><span class="badge" id="claudeDesktopBadge">CHECKING</span></div>
