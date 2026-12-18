@@ -12,6 +12,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from . import claude
 from .downloads import find_tunnel
 from .runtime import Runtime, is_admin, resource_root, server_command
 from .storage import DEFAULTS, PERMISSIONS, VERSION, Logs, Secrets, Settings, home_path
@@ -21,7 +22,7 @@ LINKS = {"gitlab": "https://gitlab.com/ltseverydayyou/Windows-MCP",
          "vcredist": "https://aka.ms/vs/17/release/vc_redist.x64.exe",
          "docs": "https://developers.openai.com/api/docs/guides/secure-mcp-tunnels",
          "tunnels": "https://platform.openai.com/settings/organization/tunnels",
-         "webview": "https://developer.microsoft.com/microsoft-edge/webview2/"}
+         "webview": "https://developer.microsoft.com/microsoft-edge/webview2/", **claude.LINKS}
 
 
 class Service:
@@ -39,6 +40,7 @@ class Service:
         self.ops = {}
         self.lock = threading.RLock()
         self.needs_restart = False
+        self.prompts = claude.Prompts(self.home)
         self.logs.add("Windows MCP Manager " + VERSION + " started")
 
     def status(self) -> dict:
@@ -203,12 +205,46 @@ class Service:
             return json.loads(path.read_text(encoding="utf-8"))["tools"]
         return []
 
-    def stdio_config(self) -> str:
+    def server_entry(self) -> dict:
         command = server_command()
-        return json.dumps({"mcpServers": {"windows-mcp": {"command": command[0], "args": command[1:],
-                          "env": {"WINDOWS_MCP_HOME": str(self.home)}}}}, indent=2)
+        return {"command": command[0], "args": command[1:], "env": {"WINDOWS_MCP_HOME": str(self.home)}}
+
+    def stdio_config(self) -> str:
+        return json.dumps({"mcpServers": {"windows-mcp": self.server_entry()}}, indent=2)
 
     def copy_stdio(self) -> dict:
+        return self.copy_text(self.stdio_config())
+
+    def claude_status(self) -> dict:
+        cli = claude.find_cli()
+        desktop = [{"path": str(path), "installed": claude.desktop_installed(path), "configured": claude.desktop_has(path)}
+                   for path in claude.desktop_paths()]
+        return {"cli": cli, "code_configured": claude.code_has(cli), "desktop": desktop,
+                "desktop_installed": any(item["installed"] for item in desktop),
+                "desktop_configured": any(item["configured"] for item in desktop),
+                "code_command": claude.code_command(self.server_entry()), "prompts": self.prompts.list()}
+
+    def claude_desktop(self, enable: bool) -> dict:
+        paths = [path for path in claude.desktop_paths() if claude.desktop_installed(path)]
+        if not paths:
+            raise FileNotFoundError("Claude Desktop was not found. Install it and open it once, then try again.")
+        entry = self.server_entry() if enable else None
+        results = [claude.desktop_merge(path, entry) for path in paths]
+        self.logs.add(("Added Windows MCP to" if enable else "Removed Windows MCP from") + " Claude Desktop. Restart Claude to apply.", "ok")
+        return {"results": results, "restart_required": any(item["changed"] for item in results)}
+
+    def claude_code(self, enable: bool) -> dict:
+        cli = claude.find_cli()
+        result = claude.code_add(cli, self.server_entry()) if enable else claude.code_remove(cli)
+        self.logs.add(("Added Windows MCP to" if enable else "Removed Windows MCP from") + " Claude Code (user scope)", "ok")
+        return result
+
+    def claude_ask(self, prompt, model) -> dict:
+        result = claude.ask(claude.find_cli(), prompt, model)
+        self.logs.add("Opened Claude Code with a prompt", "ok")
+        return result
+
+    def copy_text(self, text: str) -> dict:
         import win32clipboard
         import win32gui
         owner = win32gui.CreateWindowEx(0, "STATIC", "Windows MCP clipboard", 0, 0, 0, 0, 0, -3, 0, 0, None)
@@ -224,7 +260,7 @@ class Service:
             if not opened:
                 raise RuntimeError("The clipboard is busy; try again")
             win32clipboard.EmptyClipboard()
-            win32clipboard.SetClipboardText(self.stdio_config(), win32clipboard.CF_UNICODETEXT)
+            win32clipboard.SetClipboardText(text, win32clipboard.CF_UNICODETEXT)
         finally:
             if opened:
                 win32clipboard.CloseClipboard()
@@ -318,6 +354,14 @@ class BridgeAPI:
                        "logs": lambda: service.logs.read(int(data.get("after", 0))),
                        "clear_logs": lambda: service.logs.clear(), "stdio_config": service.stdio_config,
                        "copy_stdio": service.copy_stdio,
+                       "claude_status": service.claude_status,
+                       "claude_desktop": lambda: service.claude_desktop(data.get("enable", True) is not False),
+                       "claude_code": lambda: service.claude_code(data.get("enable", True) is not False),
+                       "claude_ask": lambda: service.claude_ask(data.get("prompt"), data.get("model", "")),
+                       "claude_copy_code": lambda: service.copy_text(claude.code_command(service.server_entry())),
+                       "claude_copy_desktop": service.copy_stdio,
+                       "claude_save_prompt": lambda: service.prompts.save(data.get("title", ""), data.get("prompt")),
+                       "claude_delete_prompt": lambda: service.prompts.delete(data.get("index")),
                        "elevate": service.elevate, "export_diagnostics": service.export_diagnostics,
                        "stop": service.runtime.stop}
             operations = {"install": service.runtime.install, "update_tunnel": service.runtime.update_tunnel,

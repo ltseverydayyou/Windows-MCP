@@ -26,6 +26,7 @@ Requires **Windows 10 or 11, x64**. Keep the executable, `_internal`, and `serve
 | Server | Connection readiness, runtime controls, access scope, recent activity |
 | Setup | Runtime preflight, tunnel installation/update, executable picker, import of an existing PC MCP setup |
 | ChatGPT Tunnel | Tunnel ID, separate local profile, diagnostics, connection, local stdio config |
+| Claude | One-click Claude Desktop and Claude Code setup, Ask Claude prompt box with presets and saved prompts |
 | Permissions | Allowed folders, all-files option, individual capability switches, optional administrator mode |
 | Tools | Searchable catalog of all 85 tools and their argument schemas |
 | Logs | Bounded live output, credential redaction, diagnostic export |
@@ -68,6 +69,16 @@ Turning off an administrator-launch preference takes effect on the next normal l
 ## Existing PC MCP setup
 
 **Import existing setup** can copy compatible allowed folders and tunnel settings from `%LOCALAPPDATA%\OpenAI\pc-mcp`. A separate checkbox can migrate an existing encrypted credential into Windows account storage when no credential is already present. The manager uses its own profile folder and does not take ownership of another running tunnel. Stop an older connection yourself before reusing its tunnel ID here.
+
+## Claude
+
+Open the **Claude** tab.
+
+- **Claude Desktop.** **Add to Claude Desktop** merges a `windows-mcp` stdio entry into `%APPDATA%\Claude\claude_desktop_config.json`, and into the Microsoft Store package's config when one is present. Other servers and settings are kept, and the previous file is saved as `claude_desktop_config.json.bak`. Invalid JSON is reported and never overwritten. Quit Claude from the tray and reopen it to load the server. **Remove** takes the entry out again.
+- **Claude Code.** **Add to Claude Code** runs `claude mcp add-json --scope user windows-mcp …`. **Copy command** gives a PowerShell-ready line instead.
+- **Ask Claude.** Write a prompt, or pick a preset or saved prompt, and choose a model. The app opens Claude Code in a new console window with that prompt. Arguments are passed directly to Claude Code, never through cmd.exe or PowerShell. An npm `claude.cmd` shim is resolved to `node cli.js`. Saved prompts are stored in the manager profile folder.
+
+No OpenAI tunnel or credential is needed for Claude.
 
 ## Local stdio clients
 

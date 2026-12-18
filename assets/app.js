@@ -14,7 +14,7 @@ const permissions = [
   ['git_enabled','Git inspection','Read working-tree status, diffs, and commit history.'],
   ['service_control_enabled','Service control','Start, stop, and restart services within your Windows permissions.']
 ];
-const labels = {server:'Server',setup:'Setup',tunnel:'ChatGPT Tunnel',permissions:'Permissions',tools:'Tools',logs:'Logs',settings:'Settings'};
+const labels = {server:'Server',setup:'Setup',tunnel:'ChatGPT Tunnel',claude:'Claude',permissions:'Permissions',tools:'Tools',logs:'Logs',settings:'Settings'};
 
 function text(id,value){$(id).textContent=value??'';}
 function on(id,event,fn){if(!$(id))throw Error('Missing UI control: '+id);$(id).addEventListener(event,()=>Promise.resolve(fn()).catch(showError));}
@@ -32,6 +32,7 @@ function navigate(view){
   for(const node of document.querySelectorAll('[data-view]'))node.classList.toggle('sidebar-item--active',node.dataset.view===view);
   text('topSection',labels[view]);
   if(view==='tools')renderTools();
+  if(view==='claude')claudeRefresh().catch(showError);
 }
 function appearance(config){
   const color=config.accent||'#3b82f6';
@@ -189,7 +190,64 @@ function makePermissions(){
     const track=document.createElement('span');track.className='toggle-track';const thumb=document.createElement('span');thumb.className='toggle-thumb';track.append(thumb);control.append(input,track);label.append(words,control);host.append(label);
   }
 }
+const CLAUDE_PRESETS=[
+  ['PC checkup','Check my disk space, memory use and running processes, then tell me anything that needs attention.'],
+  ['Clean up Downloads','List the largest and oldest files in my Downloads folder and suggest what to delete. Ask before deleting anything.'],
+  ['What’s on screen?','Take a screenshot, describe which windows are open, and summarize what I am working on.'],
+  ['Network check','Check my network adapters and connectivity and explain any problems you find.'],
+  ['Git status','Find Git repositories in my user folder and summarize uncommitted changes in each.'],
+  ['Startup apps','List programs that start with Windows and point out any that slow down sign-in.']
+];
+const claudeVm={busy:false,status:null,savedKey:''};
+function renderClaude(st){
+  claudeVm.status=st;
+  const cli=!!st.cli;
+  badge('claudeAskBadge',cli?'READY':'CLAUDE CODE NEEDED',cli?'good':'warn');
+  badge('claudeCodeBadge',!cli?'NOT INSTALLED':st.code_configured?'CONNECTED':'NOT ADDED',st.code_configured?'good':cli?'':'warn');
+  badge('claudeDesktopBadge',!st.desktop_installed?'NOT INSTALLED':st.desktop_configured?'CONNECTED':'NOT ADDED',st.desktop_configured?'good':st.desktop_installed?'':'warn');
+  text('claudeCliPath',cli?'Claude Code: '+st.cli:'Claude Code was not found on PATH. Install it, then reopen this tab.');
+  const found=st.desktop.filter(d=>d.installed);
+  text('claudeDesktopPath',found.length?found.map(d=>d.path).join('\n'):'Claude Desktop config folder not found. Install Claude Desktop and open it once.');
+  for(const id of ['claudeAsk','claudeCodeAdd','claudeCodeRemove'])$(id).disabled=claudeVm.busy||!cli;
+  $('claudeCodeRemove').disabled=claudeVm.busy||!st.code_configured;
+  $('claudeDesktopAdd').disabled=claudeVm.busy||!st.desktop_installed;
+  $('claudeDesktopRemove').disabled=claudeVm.busy||!st.desktop_configured;
+  renderSaved(st.prompts||[]);
+}
+function renderSaved(list){
+  const key=JSON.stringify(list);if(key===claudeVm.savedKey)return;claudeVm.savedKey=key;
+  if(!list.length){const p=document.createElement('p');p.className='empty';p.textContent='No saved prompts yet.';$('claudeSaved').replaceChildren(p);return;}
+  $('claudeSaved').replaceChildren(...list.map((item,i)=>{
+    const row=document.createElement('div');row.className='saved-row';
+    const use=document.createElement('button');use.className='saved-use';use.textContent=item.title;use.title=item.text;
+    use.addEventListener('click',()=>{$('claudePrompt').value=item.text;$('claudeTitle').value=item.title;$('claudePrompt').focus();});
+    const del=document.createElement('button');del.className='saved-del';del.textContent='Remove';del.setAttribute('aria-label','Remove '+item.title);
+    del.addEventListener('click',()=>api('claude_delete_prompt',{index:i}).then(renderSaved).catch(showError));
+    row.append(use,del);return row;
+  }));
+}
+async function claudeRefresh(){renderClaude(await api('claude_status'));}
+async function claudeRun(action,payload,message){
+  if(claudeVm.busy)return;claudeVm.busy=true;if(claudeVm.status)renderClaude(claudeVm.status);
+  try{const result=await api(action,payload);toast(typeof message==='function'?message(result):message);return result;}
+  finally{claudeVm.busy=false;await claudeRefresh().catch(()=>{});}
+}
+function claudePrompt(){const value=$('claudePrompt').value.trim();if(!value){$('claudePrompt').focus();throw Error('Write a prompt first');}return value;}
+function bindClaude(){
+  $('claudePresets').replaceChildren(...CLAUDE_PRESETS.map(([title,body])=>{const b=document.createElement('button');b.className='chip';b.textContent=title;b.addEventListener('click',()=>{$('claudePrompt').value=body;$('claudePrompt').focus();});return b;}));
+  on('claudeAsk','click',()=>claudeRun('claude_ask',{prompt:claudePrompt(),model:$('claudeModel').value},'Claude Code is opening in a new window'));
+  on('claudeSavePrompt','click',async()=>{renderSaved(await api('claude_save_prompt',{prompt:claudePrompt(),title:$('claudeTitle').value}));$('claudeTitle').value='';toast('Prompt saved');});
+  on('claudeClearPrompt','click',()=>{$('claudePrompt').value='';$('claudeTitle').value='';$('claudePrompt').focus();});
+  $('claudePrompt').addEventListener('keydown',event=>{if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();$('claudeAsk').click();}});
+  on('claudeDesktopAdd','click',()=>claudeRun('claude_desktop',{enable:true},r=>r.restart_required?'Added. Quit Claude Desktop from the tray and reopen it.':'Claude Desktop is already set up'));
+  on('claudeDesktopRemove','click',()=>claudeRun('claude_desktop',{enable:false},'Removed from Claude Desktop. Restart Claude to apply.'));
+  on('claudeCodeAdd','click',()=>claudeRun('claude_code',{enable:true},'Added to Claude Code. Run claude and type /mcp to check.'));
+  on('claudeCodeRemove','click',()=>claudeRun('claude_code',{enable:false},'Removed from Claude Code'));
+  on('claudeCopyCode','click',async()=>{await api('claude_copy_code');toast('Claude Code command copied. Paste it into PowerShell.');});
+  on('claudeCopyDesktop','click',async()=>{await api('claude_copy_desktop');toast('Claude Desktop config copied');});
+}
 function bind(){
+  bindClaude();
   makePermissions();
   for(const node of document.querySelectorAll('[data-view]'))node.addEventListener('click',()=>navigate(node.dataset.view));
   for(const node of document.querySelectorAll('[data-nav]'))node.addEventListener('click',()=>navigate(node.dataset.nav));
