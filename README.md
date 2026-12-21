@@ -8,7 +8,7 @@ The manager uses the same dark sidebar, cards, typography, and accent styling as
 
 ## Download and run
 
-1. Download `Windows-MCP-1.2.0-win-x64.zip` from [Releases](https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases).
+1. Download `Windows-MCP-1.2.0-win-x64.zip` from [Releases](https://github.com/ltseverydayyou/Windows-MCP/releases).
 2. Extract the complete `Windows-MCP` folder.
 3. Open `WindowsMCP.exe`.
 4. In **Setup**, click **Install all required** to check the bundled server and prepare the tunnel client.
