@@ -1,0 +1,2 @@
+Microsoft Edge WebView2 Runtime bootstrapper. Copyright Microsoft Corporation.
+Official distribution information: https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution

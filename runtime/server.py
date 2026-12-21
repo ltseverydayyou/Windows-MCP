@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ctypes
+import functools
 import hashlib
 import io
 import json
@@ -8,6 +9,8 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
+import threading
 import time
 import winreg
 from ctypes import wintypes
@@ -15,14 +18,28 @@ from pathlib import Path
 from typing import Any
 
 import psutil
+import pythoncom
+import win32gui
 from PIL import ImageGrab
 from mcp.server import MCPServer
 from mcp.server.mcpserver.utilities.types import Image as MCPImage
 from mcp.types import ToolAnnotations
-from pywinauto import Desktop
+
+for _name in ("CONTROL_PLANE_API_KEY", "OPENAI_ADMIN_KEY"):
+    os.environ.pop(_name, None)
+
+
+def Desktop(*args, **kwargs):
+    try:
+        from pywinauto import Desktop as desktop
+    except Exception as exc:
+        raise RuntimeError("Windows UI Automation is unavailable. Check the Microsoft Visual C++ x64 runtime and UI Automation support.") from exc
+    return desktop(*args, **kwargs)
+
 
 BASE_DIR = Path(__file__).resolve().parent
-CONFIG_PATH = BASE_DIR / "config.json"
+DATA_DIR = Path(os.environ.get("WINDOWS_MCP_HOME", str(Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "WindowsMCP")))
+CONFIG_PATH = DATA_DIR / "config.json"
 
 DEFAULT_CONFIG = {
     "allowed_roots": ["%USERPROFILE%"],
@@ -34,6 +51,23 @@ DEFAULT_CONFIG = {
     "desktop_control_enabled": True,
     "ui_automation_enabled": True,
     "max_screenshot_pixels": 20_000_000,
+    "filesystem_enabled": True,
+    "file_write_enabled": True,
+    "screenshots_enabled": True,
+    "clipboard_enabled": True,
+    "network_enabled": True,
+    "git_enabled": True,
+    "service_control_enabled": True,
+    "max_job_output_bytes": 1_048_576,
+    "max_active_jobs": 8,
+    "max_job_history": 32,
+    "job_retention_seconds": 3600,
+    "max_job_seconds": 86400,
+    "max_transfer_bytes": 1_048_576,
+    "max_archive_bytes": 2_147_483_648,
+    "max_archive_entries": 20000,
+    "max_ui_scan_elements": 5000,
+    "search_timeout_seconds": 15,
 }
 
 def load_config() -> dict[str, Any]:
@@ -127,15 +161,20 @@ PROCESS_WRITE = ToolAnnotations(
     idempotent_hint=False,
 )
 
-mcp = MCPServer(
-    "pc-mcp",
-    version="2.0.0",
+from access import GuardedMCP
+
+mcp = GuardedMCP(
+    "windows-mcp",
+    version="1.2.0",
     title="Windows PC MCP",
-    description="Windows filesystem, shell, screen, input, window, UI Automation, process, clipboard, application, and system tools.",
+    description="Windows desktop and UI Automation, reliable file editing and binary transfer, archives, managed background jobs, Git, network diagnostics, video analysis, and system tools.",
     instructions=(
         "Operate only on the user's Windows PC through the declared tools. "
         "Prefer read-only inspection and snapshots before changing files, processes, windows, or UI state. "
         "Use exact paths and window handles. Use UI Automation selectors when possible and pixel input only when needed. "
+        "Use start_job and get_job for builds and long commands; output offsets are bytes. "
+        "Use get_server_status for available capabilities. Use edit_file with expected_sha256 for concurrent edits. "
+        "Use screenshot coordinate metadata after cropping or resizing. Use get_video_frames for recorded videos and get_live_frames for explicit short live bursts. Screen recording requires an explicit destination; never start capture without a relevant user request. Prefer recycle_path for recoverable deletion. "
         "Treat PowerShell, deletion, overwrites, process termination, mouse/keyboard input, window closing, "
         "and external/network-capable commands as consequential actions."
     ),
@@ -149,6 +188,7 @@ mcp = MCPServer(
 def get_system_info() -> dict[str, Any]:
     vm = psutil.virtual_memory()
     return {
+        "server_version": "1.2.0",
         "platform": platform.platform(),
         "system": platform.system(),
         "release": platform.release(),
@@ -194,31 +234,41 @@ def list_drives() -> list[dict[str, Any]]:
 
 @mcp.tool(
     title="List directory",
-    description="List files and folders in a directory, including sizes and timestamps.",
+    description="List files and folders with metadata, pagination, wildcard filtering, and name/size/modified sorting.",
     annotations=READ,
 )
-def list_directory(path: str = ".", max_entries: int = 500) -> dict[str, Any]:
+def list_directory(path: str = ".", max_entries: int = 500, offset: int = 0,
+                   glob_pattern: str = "*", sort_by: str = "name", descending: bool = False) -> dict[str, Any]:
+    import fnmatch
     p = guard_path(path, must_exist=True)
     if not p.is_dir():
         raise NotADirectoryError(str(p))
-    max_entries = max(1, min(int(max_entries), 5000))
+    if sort_by not in {"name", "size", "modified"}:
+        raise ValueError("sort_by must be name, size, or modified")
+    cap = max(1, min(int(max_entries), 5000))
+    start = max(0, int(offset))
     rows = []
-    for entry in sorted(p.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower()))[:max_entries]:
-        try:
-            stat = entry.stat()
-            size = stat.st_size
-            modified = stat.st_mtime
-        except OSError:
-            size = None
-            modified = None
-        rows.append({
-            "name": entry.name,
-            "path": str(entry),
-            "type": "directory" if entry.is_dir() else "file",
-            "size_bytes": size,
-            "modified_unix": modified,
-        })
-    return {"path": str(p), "entries": rows, "count": len(rows)}
+    with os.scandir(p) as entries:
+        for entry in entries:
+            if not fnmatch.fnmatchcase(entry.name.casefold(), glob_pattern.casefold()):
+                continue
+            try:
+                info = entry.stat(follow_symlinks=False)
+                link = entry.is_symlink() or bool(getattr(info, "st_file_attributes", 0) & 0x400)
+                folder = entry.is_dir(follow_symlinks=False)
+                rows.append({"name": entry.name, "path": str(p / entry.name),
+                             "type": "link" if link else "directory" if folder else "file",
+                             "size_bytes": info.st_size, "modified_unix": info.st_mtime,
+                             "is_reparse_point": link})
+            except OSError as exc:
+                rows.append({"name": entry.name, "path": str(p / entry.name), "type": "unknown", "error": str(exc),
+                             "size_bytes": None, "modified_unix": None})
+    key = {"name": lambda row: row["name"].casefold(), "size": lambda row: row.get("size_bytes") or 0,
+           "modified": lambda row: row.get("modified_unix") or 0}[sort_by]
+    rows.sort(key=key, reverse=descending)
+    selected = rows[start:start + cap]
+    return {"path": str(p), "entries": selected, "count": len(selected), "total_count": len(rows),
+            "offset": start, "next_offset": start + len(selected), "has_more": start + len(selected) < len(rows)}
 
 @mcp.tool(
     title="Stat path",
@@ -241,93 +291,95 @@ def stat_path(path: str) -> dict[str, Any]:
 
 @mcp.tool(
     title="Read text file",
-    description="Read a UTF-8 text file, optionally limited to a line range.",
+    description="Read a text file with BOM detection, line ranges, encoding selection, and SHA-256 for guarded edits.",
     annotations=READ,
 )
-def read_text_file(
-    path: str,
-    start_line: int = 1,
-    end_line: int | None = None,
-) -> dict[str, Any]:
+def read_text_file(path: str, start_line: int = 1, end_line: int | None = None,
+                   encoding: str = "auto") -> dict[str, Any]:
     p = guard_path(path, must_exist=True)
     if not p.is_file():
         raise IsADirectoryError(str(p))
-
-    max_bytes = int(CONFIG.get("max_file_bytes", 2_097_152))
-    size = p.stat().st_size
-    if size > max_bytes:
-        raise ValueError(f"File is {size} bytes; configured max_file_bytes is {max_bytes}")
-
-    text = p.read_text(encoding="utf-8", errors="replace")
+    max_bytes = int(CONFIG["max_file_bytes"])
+    if p.stat().st_size > max_bytes:
+        raise ValueError(f"File exceeds max_file_bytes ({max_bytes}); use tail_file or read_file_chunk")
+    with p.open("rb") as stream:
+        raw = stream.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise ValueError("File grew past max_file_bytes; use file chunks")
+    enc = encoding
+    if enc == "auto":
+        enc = "utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8"
+    text = raw.decode(enc, "strict")
     lines = text.splitlines()
     start = max(1, int(start_line))
-    end = len(lines) if end_line is None else max(start, min(int(end_line), len(lines)))
-    selected = "\n".join(lines[start - 1:end])
-    selected, truncated = clamp_text(selected)
-    return {
-        "path": str(p),
-        "start_line": start,
-        "end_line": end,
-        "total_lines": len(lines),
-        "text": selected,
-        "truncated": truncated,
-    }
+    end = len(lines) if end_line is None else min(max(start, int(end_line)), len(lines))
+    selected, truncated = clamp_text("\n".join(lines[start - 1:end]))
+    return {"path": str(p), "start_line": start, "end_line": end, "total_lines": len(lines),
+            "text": selected, "truncated": truncated, "encoding": enc,
+            "sha256": hashlib.sha256(raw).hexdigest(), "size_bytes": len(raw)}
 
 @mcp.tool(
     title="Search text",
-    description="Recursively search text files below a directory for a literal string.",
+    description="Search text files for a literal string with exclusions, bounded traversal, Unicode detection, and truncation reporting.",
     annotations=READ,
 )
-def search_text(
-    root: str,
-    query: str,
-    glob_pattern: str = "*",
-    case_sensitive: bool = False,
-    max_files: int = 2000,
-    max_matches: int = 200,
-) -> dict[str, Any]:
+def search_text(root: str, query: str, glob_pattern: str = "*", case_sensitive: bool = False,
+                max_files: int = 2000, max_matches: int = 200, exclude_dirs: list[str] | None = None) -> dict[str, Any]:
+    import fnmatch
     base = guard_path(root, must_exist=True)
     if not base.is_dir():
         raise NotADirectoryError(str(base))
-
-    max_files = max(1, min(int(max_files), 20_000))
-    max_matches = max(1, min(int(max_matches), 5000))
-    max_bytes = int(CONFIG.get("max_file_bytes", 2_097_152))
-    needle = query if case_sensitive else query.lower()
-
+    if not query:
+        raise ValueError("query cannot be empty")
+    file_cap = max(1, min(int(max_files), 20000))
+    match_cap = max(1, min(int(max_matches), 5000))
+    max_bytes = int(CONFIG["max_file_bytes"])
+    needle = query if case_sensitive else query.casefold()
+    excludes = exclude_dirs if exclude_dirs is not None else [".git", ".venv", "node_modules", "__pycache__"]
     scanned = 0
-    matches: list[dict[str, Any]] = []
-    for file in base.rglob(glob_pattern):
-        if scanned >= max_files or len(matches) >= max_matches:
-            break
-        if not file.is_file():
-            continue
-        try:
-            if file.stat().st_size > max_bytes:
+    skipped = 0
+    matches = []
+    reason = None
+    started = time.monotonic()
+    try:
+        for file in _extras._walk(base, excludes, 200000, float(CONFIG["search_timeout_seconds"])):
+            if not file.is_file():
                 continue
-            scanned += 1
-            with file.open("r", encoding="utf-8", errors="replace") as f:
-                for line_no, line in enumerate(f, 1):
-                    hay = line if case_sensitive else line.lower()
-                    if needle in hay:
-                        excerpt, _ = clamp_text(line.rstrip("\r\n"))
-                        matches.append({
-                            "path": str(file),
-                            "line": line_no,
-                            "text": excerpt[:2000],
-                        })
-                        if len(matches) >= max_matches:
+            rel = file.relative_to(base).as_posix()
+            if not (fnmatch.fnmatchcase(file.name.casefold(), glob_pattern.casefold()) or fnmatch.fnmatchcase(rel.casefold(), glob_pattern.casefold())):
+                continue
+            if scanned >= file_cap:
+                reason = "max_files"
+                break
+            try:
+                if file.stat().st_size > max_bytes:
+                    skipped += 1
+                    continue
+                scanned += 1
+                with file.open("rb") as stream:
+                    raw = stream.read(max_bytes + 1)
+                if len(raw) > max_bytes:
+                    skipped += 1
+                    continue
+                enc = "utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8"
+                if b"\x00" in raw[:8192] and enc != "utf-16":
+                    skipped += 1
+                    continue
+                for line_no, line in enumerate(raw.decode(enc, "strict").splitlines(), 1):
+                    if needle in (line if case_sensitive else line.casefold()):
+                        matches.append({"path": str(file), "line": line_no, "text": line[:2000]})
+                        if len(matches) >= match_cap:
+                            reason = "max_matches"
                             break
-        except (OSError, UnicodeError):
-            continue
-
-    return {
-        "root": str(base),
-        "query": query,
-        "files_scanned": scanned,
-        "matches": matches,
-        "match_count": len(matches),
-    }
+                if reason:
+                    break
+            except (OSError, UnicodeError):
+                skipped += 1
+    except (TimeoutError, OverflowError) as exc:
+        reason = str(exc)
+    return {"root": str(base), "query": query, "files_scanned": scanned, "files_skipped": skipped,
+            "matches": matches, "match_count": len(matches), "truncated": reason is not None,
+            "stop_reason": reason, "elapsed_seconds": round(time.monotonic() - started, 3)}
 
 @mcp.tool(
     title="Write text file",
@@ -347,7 +399,7 @@ def write_text_file(
         raise FileExistsError(f"{p} already exists; set overwrite=true to replace it")
     if create_parents:
         p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(content, encoding="utf-8", newline="")
+    _extras._atomic_write(p, content.encode("utf-8"), overwrite=overwrite)
     return {"path": str(p), "bytes_written": p.stat().st_size}
 
 @mcp.tool(
@@ -364,13 +416,17 @@ def replace_in_file(
     p = guard_path(path, must_exist=True)
     if not p.is_file():
         raise IsADirectoryError(str(p))
-    text = p.read_text(encoding="utf-8", errors="strict")
+    if not old_text:
+        raise ValueError("old_text cannot be empty")
+    if p.stat().st_size > int(CONFIG["max_file_bytes"]):
+        raise ValueError("File exceeds max_file_bytes; use file chunks for large files")
+    text = p.read_bytes().decode("utf-8", errors="strict")
     found = text.count(old_text)
     if found == 0:
         raise ValueError("old_text was not found")
     limit = max(1, int(max_replacements))
     updated = text.replace(old_text, new_text, limit)
-    p.write_text(updated, encoding="utf-8", newline="")
+    _extras._atomic_write(p, updated.encode("utf-8"))
     return {
         "path": str(p),
         "occurrences_found": found,
@@ -386,16 +442,22 @@ def move_path(source: str, destination: str, overwrite: bool = False) -> dict[st
     src = guard_path(source, must_exist=True)
     dst = guard_path(destination)
 
+    _extras._root_guard(src)
+    _extras._root_guard(dst)
+    if src == dst or src.is_dir() and (path_is_within(dst, src) or path_is_within(src, dst)):
+        raise ValueError("Source and destination must differ and cannot contain each other")
+
     if dst.exists():
         if not overwrite:
             raise FileExistsError(str(dst))
-        if dst.is_dir():
-            shutil.rmtree(dst)
-        else:
-            dst.unlink()
+        if dst.is_dir() or src.is_dir():
+            raise FileExistsError("Directory moves require a new destination")
 
     dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(src), str(dst))
+    if src.is_file() and dst.exists():
+        os.replace(src, dst)
+    else:
+        shutil.move(str(src), str(dst))
     return {"source": str(src), "destination": str(dst)}
 
 @mcp.tool(
@@ -405,9 +467,7 @@ def move_path(source: str, destination: str, overwrite: bool = False) -> dict[st
 )
 def delete_path(path: str, recursive: bool = False) -> dict[str, Any]:
     p = guard_path(path, must_exist=True)
-    for root in ROOTS:
-        if p == root:
-            raise PermissionError("Refusing to delete a configured allowed root")
+    _extras._root_guard(p)
 
     if p.is_dir():
         if not recursive:
@@ -420,66 +480,13 @@ def delete_path(path: str, recursive: bool = False) -> dict[str, Any]:
 
 @mcp.tool(
     title="Run PowerShell",
-    description="Run a PowerShell command locally and return stdout, stderr, exit code, and timeout status.",
+    description="Run PowerShell with UTF-8 output and process-tree cleanup on timeout. For long commands use start_job.",
     annotations=SHELL,
 )
-def run_powershell(
-    command: str,
-    cwd: str = "",
-    timeout_seconds: int | None = None,
-) -> dict[str, Any]:
-    if not bool(CONFIG.get("shell_enabled", True)):
-        raise PermissionError("PowerShell execution is disabled in config.json")
-
-    workdir = guard_path(cwd or str(ROOTS[0]), must_exist=True)
-    if not workdir.is_dir():
-        raise NotADirectoryError(str(workdir))
-
-    configured_timeout = int(CONFIG.get("shell_timeout_seconds", 120))
-    timeout = configured_timeout if timeout_seconds is None else max(1, min(int(timeout_seconds), configured_timeout))
-
-    try:
-        cp = subprocess.run(
-            [
-                "powershell.exe",
-                "-NoLogo",
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-Command",
-                command,
-            ],
-            cwd=str(workdir),
-            text=True,
-            capture_output=True,
-            timeout=timeout,
-            encoding="utf-8",
-            errors="replace",
-        )
-        stdout, out_trunc = clamp_text(cp.stdout or "")
-        stderr, err_trunc = clamp_text(cp.stderr or "")
-        return {
-            "cwd": str(workdir),
-            "exit_code": cp.returncode,
-            "stdout": stdout,
-            "stderr": stderr,
-            "truncated": out_trunc or err_trunc,
-            "timed_out": False,
-        }
-    except subprocess.TimeoutExpired as e:
-        stdout = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-        stderr = e.stderr.decode("utf-8", "replace") if isinstance(e.stderr, bytes) else (e.stderr or "")
-        stdout, out_trunc = clamp_text(stdout)
-        stderr, err_trunc = clamp_text(stderr)
-        return {
-            "cwd": str(workdir),
-            "exit_code": None,
-            "stdout": stdout,
-            "stderr": stderr,
-            "truncated": out_trunc or err_trunc,
-            "timed_out": True,
-        }
+def run_powershell(command: str, cwd: str = "", timeout_seconds: int | None = None) -> dict[str, Any]:
+    args = _extras._ps_args(command)
+    timeout = int(CONFIG["shell_timeout_seconds"]) if timeout_seconds is None else int(timeout_seconds)
+    return _extras.run_command(args[0], args[1:], cwd=cwd, timeout_seconds=timeout)
 
 @mcp.tool(
     title="List processes",
@@ -513,6 +520,8 @@ def start_process(
     arguments: list[str] | None = None,
     cwd: str = "",
 ) -> dict[str, Any]:
+    if not CONFIG.get("shell_enabled", True):
+        raise PermissionError("Process execution is disabled in config.json")
     args = [executable] + list(arguments or [])
     workdir = guard_path(cwd or str(ROOTS[0]), must_exist=True)
     proc = subprocess.Popen(
@@ -531,6 +540,8 @@ def start_process(
     annotations=PROCESS_WRITE,
 )
 def stop_process(pid: int, force: bool = False) -> dict[str, Any]:
+    if int(pid) in {os.getpid(), *(proc.pid for proc in psutil.Process().parents())}:
+        raise PermissionError("Refusing to terminate this MCP server or its transport ancestors")
     proc = psutil.Process(int(pid))
     name = proc.name()
     if force:
@@ -577,9 +588,13 @@ USER32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
 USER32.GetCursorPos.restype = wintypes.BOOL
 
 try:
-    USER32.SetProcessDPIAware()
+    if not USER32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+        USER32.SetProcessDPIAware()
 except Exception:
-    pass
+    try:
+        USER32.SetProcessDPIAware()
+    except Exception:
+        pass
 
 SW_HIDE = 0
 SW_SHOWNORMAL = 1
@@ -748,8 +763,8 @@ def list_monitors() -> list[dict[str, Any]]:
 
 @mcp.tool(
     title="Take screen snapshot",
-    description="Capture the whole desktop, a monitor, the foreground window, or a specific window and return it as MCP image content.",
-    annotations=READ,
+    description="Capture desktop, monitor, window, or region as MCP image content. Supports resizing with an exact screen-coordinate mapping and optional file saving.",
+    annotations=WRITE,
     structured_output=False,
 )
 def take_screenshot(
@@ -759,37 +774,64 @@ def take_screenshot(
     save_path: str = "",
     image_format: str = "png",
     jpeg_quality: int = 90,
+    x: int = 0,
+    y: int = 0,
+    width: int = 0,
+    height: int = 0,
+    max_width: int = 0,
+    max_height: int = 0,
+    overwrite: bool = False,
 ) -> list[Any]:
     mode = target.strip().lower()
     fmt = image_format.strip().lower()
     if fmt not in {"png", "jpg", "jpeg", "webp"}:
         raise ValueError("image_format must be png, jpg, jpeg, or webp")
 
-    bbox = None
+    monitors = _monitor_records()
+    if not monitors:
+        raise RuntimeError("No interactive desktop monitors are available")
+    left = min(item["rect"]["left"] for item in monitors)
+    top = min(item["rect"]["top"] for item in monitors)
+    right = max(item["rect"]["right"] for item in monitors)
+    bottom = max(item["rect"]["bottom"] for item in monitors)
+    bbox = (left, top, right, bottom)
     resolved_hwnd = 0
     if mode == "desktop":
         image = ImageGrab.grab(all_screens=True, include_layered_windows=True)
     elif mode == "monitor":
-        monitors = _monitor_records()
         idx = int(monitor_index)
         if idx < 0 or idx >= len(monitors):
             raise IndexError(f"monitor_index must be between 0 and {max(0, len(monitors) - 1)}")
         rect = monitors[idx]["rect"]
         bbox = (rect["left"], rect["top"], rect["right"], rect["bottom"])
-        image = ImageGrab.grab(bbox=bbox, include_layered_windows=True)
+        image = ImageGrab.grab(bbox=bbox, all_screens=True, include_layered_windows=True)
     elif mode in {"foreground", "window"}:
         resolved_hwnd = _foreground_hwnd() if mode == "foreground" and not hwnd else int(hwnd)
         if not resolved_hwnd:
             raise ValueError("No foreground window is available")
         rect = _window_rect(resolved_hwnd)
+        if rect["width"] <= 0 or rect["height"] <= 0:
+            raise ValueError("Window has an empty rectangle; restore it before capturing")
         bbox = (rect["left"], rect["top"], rect["right"], rect["bottom"])
-        image = ImageGrab.grab(bbox=bbox, include_layered_windows=True)
+        image = ImageGrab.grab(bbox=bbox, all_screens=True, include_layered_windows=True)
+    elif mode == "region":
+        if int(width) <= 0 or int(height) <= 0:
+            raise ValueError("Region width and height must be positive")
+        bbox = (int(x), int(y), int(x) + int(width), int(y) + int(height))
+        if bbox[0] < left or bbox[1] < top or bbox[2] > right or bbox[3] > bottom:
+            raise ValueError("Capture region must fit inside the virtual desktop bounds")
+        image = ImageGrab.grab(bbox=bbox, all_screens=True, include_layered_windows=True)
     else:
-        raise ValueError("target must be desktop, monitor, foreground, or window")
+        raise ValueError("target must be desktop, monitor, foreground, window, or region")
 
-    max_pixels = int(CONFIG.get("max_screenshot_pixels", 20_000_000))
-    if image.width * image.height > max_pixels:
-        scale = (max_pixels / float(image.width * image.height)) ** 0.5
+    original = image.size
+    max_pixels = max(1, int(CONFIG.get("max_screenshot_pixels", 20_000_000)))
+    scale = min(1.0, (max_pixels / float(image.width * image.height)) ** 0.5)
+    if int(max_width) > 0:
+        scale = min(scale, int(max_width) / image.width)
+    if int(max_height) > 0:
+        scale = min(scale, int(max_height) / image.height)
+    if scale < 1:
         image = image.resize((max(1, int(image.width * scale)), max(1, int(image.height * scale))))
 
     buffer = io.BytesIO()
@@ -807,8 +849,10 @@ def take_screenshot(
         p = guard_path(save_path)
         if p.exists() and p.is_dir():
             raise IsADirectoryError(str(p))
+        if p.exists() and not overwrite:
+            raise FileExistsError("Screenshot exists; set overwrite=true to replace it")
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(data)
+        _extras._atomic_write(p, data, overwrite=overwrite)
         saved = str(p)
 
     point = wintypes.POINT()
@@ -817,6 +861,12 @@ def take_screenshot(
         "target": mode,
         "hwnd": resolved_hwnd or None,
         "bbox": bbox,
+        "original_width": original[0],
+        "original_height": original[1],
+        "coordinate_map": {"origin_x": bbox[0], "origin_y": bbox[1],
+                           "screen_pixels_per_image_x": original[0] / image.width,
+                           "screen_pixels_per_image_y": original[1] / image.height},
+        "capture_method": "visible_screen",
         "width": image.width,
         "height": image.height,
         "format": fmt,
@@ -1233,6 +1283,41 @@ def type_text(text: str, interval_ms: int = 0) -> dict[str, Any]:
 
 KERNEL32.GlobalLock.restype = ctypes.c_void_p
 KERNEL32.GlobalAlloc.restype = ctypes.c_void_p
+KERNEL32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+KERNEL32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+KERNEL32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+KERNEL32.GlobalUnlock.restype = wintypes.BOOL
+KERNEL32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+KERNEL32.GlobalFree.restype = wintypes.HGLOBAL
+USER32.OpenClipboard.argtypes = [wintypes.HWND]
+USER32.OpenClipboard.restype = wintypes.BOOL
+USER32.GetClipboardData.argtypes = [wintypes.UINT]
+USER32.GetClipboardData.restype = wintypes.HANDLE
+USER32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+USER32.SetClipboardData.restype = wintypes.HANDLE
+USER32.CloseClipboard.restype = wintypes.BOOL
+USER32.EmptyClipboard.restype = wintypes.BOOL
+USER32.IsWindow.argtypes = [wintypes.HWND]
+USER32.IsWindow.restype = wintypes.BOOL
+
+
+def _open_clipboard(owner: int = 0) -> None:
+    for _ in range(10):
+        if USER32.OpenClipboard(wintypes.HWND(owner)):
+            return
+        time.sleep(0.02)
+    raise OSError("Clipboard is busy; try again")
+
+
+CLIP_LOCK = threading.RLock()
+
+
+def _clipboard_call(func):
+    @functools.wraps(func)
+    def call(*args, **kwargs):
+        with CLIP_LOCK:
+            return func(*args, **kwargs)
+    return call
 
 
 @mcp.tool(
@@ -1240,9 +1325,9 @@ KERNEL32.GlobalAlloc.restype = ctypes.c_void_p
     description="Read Unicode text currently stored in the Windows clipboard.",
     annotations=READ,
 )
+@_clipboard_call
 def get_clipboard_text() -> dict[str, Any]:
-    if not USER32.OpenClipboard(None):
-        raise OSError("OpenClipboard failed")
+    _open_clipboard()
     try:
         handle = USER32.GetClipboardData(CF_UNICODETEXT)
         if not handle:
@@ -1265,6 +1350,7 @@ def get_clipboard_text() -> dict[str, Any]:
     description="Replace the Windows clipboard contents with Unicode text.",
     annotations=PROCESS_WRITE,
 )
+@_clipboard_call
 def set_clipboard_text(text: str) -> dict[str, Any]:
     _desktop_control_guard()
     data = (text + "\x00").encode("utf-16-le")
@@ -1277,9 +1363,17 @@ def set_clipboard_text(text: str) -> dict[str, Any]:
         raise OSError("GlobalLock failed")
     ctypes.memmove(ptr, data, len(data))
     KERNEL32.GlobalUnlock(handle)
-    if not USER32.OpenClipboard(None):
+    try:
+        owner = win32gui.CreateWindowEx(0, "STATIC", "Windows MCP Clipboard", 0, 0, 0, 0, 0, -3, 0, 0, None)
+    except Exception:
         KERNEL32.GlobalFree(handle)
-        raise OSError("OpenClipboard failed")
+        raise
+    try:
+        _open_clipboard(owner)
+    except OSError:
+        KERNEL32.GlobalFree(handle)
+        win32gui.DestroyWindow(owner)
+        raise
     try:
         if not USER32.EmptyClipboard():
             raise OSError("EmptyClipboard failed")
@@ -1290,6 +1384,7 @@ def set_clipboard_text(text: str) -> dict[str, Any]:
         USER32.CloseClipboard()
         if handle:
             KERNEL32.GlobalFree(handle)
+        win32gui.DestroyWindow(owner)
     return {"characters": len(text)}
 
 
@@ -1299,6 +1394,17 @@ def _uia_root(hwnd: int):
     if not handle:
         raise ValueError("No window handle is available")
     return handle, Desktop(backend="uia").window(handle=handle).wrapper_object()
+
+
+def _uia_call(func):
+    @functools.wraps(func)
+    def call(*args, **kwargs):
+        pythoncom.CoInitialize()
+        try:
+            return func(*args, **kwargs)
+        finally:
+            pythoncom.CoUninitialize()
+    return call
 
 
 def _uia_row(wrapper: Any, depth: int) -> dict[str, Any]:
@@ -1316,6 +1422,12 @@ def _uia_row(wrapper: Any, depth: int) -> dict[str, Any]:
     except Exception:
         text = ""
     display_name = text or getattr(info, "name", "") or ""
+    try:
+        password = bool(info.element.CurrentIsPassword)
+    except Exception:
+        password = False
+    if password:
+        display_name = "[password field]"
     if len(display_name) > 8000:
         display_name = display_name[:8000] + "...[truncated]..."
     return {
@@ -1324,6 +1436,7 @@ def _uia_row(wrapper: Any, depth: int) -> dict[str, Any]:
         "control_type": getattr(info, "control_type", "") or "",
         "automation_id": getattr(info, "automation_id", "") or "",
         "class_name": getattr(info, "class_name", "") or "",
+        "is_password": password,
         "enabled": bool(wrapper.is_enabled()) if hasattr(wrapper, "is_enabled") else None,
         "visible": bool(wrapper.is_visible()) if hasattr(wrapper, "is_visible") else None,
         "rect": rect_data,
@@ -1335,6 +1448,7 @@ def _uia_row(wrapper: Any, depth: int) -> dict[str, Any]:
     description="Inspect the UI Automation control tree of a window, including names, control types, automation IDs, classes, and rectangles.",
     annotations=READ,
 )
+@_uia_call
 def inspect_window_ui(hwnd: int = 0, max_depth: int = 4, max_elements: int = 400) -> dict[str, Any]:
     handle, root = _uia_root(hwnd)
     depth_limit = max(0, min(int(max_depth), 20))
@@ -1359,13 +1473,14 @@ def _find_uia_matches(root: Any, name: str, control_type: str, automation_id: st
     type_needle = control_type.strip().lower()
     id_needle = automation_id.strip().lower()
     wrappers = [root]
-    try:
-        wrappers.extend(root.descendants())
-    except Exception:
-        pass
     matches = []
-    for wrapper in wrappers:
+    seen = 0
+    deadline = time.monotonic() + float(CONFIG["search_timeout_seconds"])
+    while wrappers and seen < int(CONFIG["max_ui_scan_elements"]) and time.monotonic() < deadline:
+        wrapper = wrappers.pop()
+        seen += 1
         try:
+            wrappers.extend(reversed(wrapper.children()))
             info = wrapper.element_info
             item_name = (wrapper.window_text() or getattr(info, "name", "") or "").lower()
             item_type = (getattr(info, "control_type", "") or "").lower()
@@ -1389,6 +1504,7 @@ def _find_uia_matches(root: Any, name: str, control_type: str, automation_id: st
     description="Find UI Automation controls inside a window by name substring, control type, and/or exact automation ID.",
     annotations=READ,
 )
+@_uia_call
 def find_ui_elements(
     hwnd: int = 0,
     name: str = "",
@@ -1406,9 +1522,10 @@ def find_ui_elements(
 
 @mcp.tool(
     title="Act on UI element",
-    description="Perform click, double_click, right_click, focus, invoke, toggle, select, or set_text on a UI Automation element selected by name/type/automation ID.",
+    description="Act on a UI selector: click, double_click, right_click, focus, invoke, toggle, select, set_text, expand, collapse, scroll_into_view, or set_value.",
     annotations=PROCESS_WRITE,
 )
+@_uia_call
 def act_on_ui_element(
     hwnd: int = 0,
     action: str = "click",
@@ -1442,6 +1559,14 @@ def act_on_ui_element(
         wrapper.toggle()
     elif act == "select":
         wrapper.select()
+    elif act == "expand":
+        wrapper.iface_expand_collapse.Expand()
+    elif act == "collapse":
+        wrapper.iface_expand_collapse.Collapse()
+    elif act == "scroll_into_view":
+        wrapper.iface_scroll_item.ScrollIntoView()
+    elif act == "set_value":
+        wrapper.iface_range_value.SetValue(float(value))
     elif act == "set_text":
         set_ok = False
         if hasattr(wrapper, "set_edit_text"):
@@ -1465,8 +1590,12 @@ def act_on_ui_element(
         if not set_ok:
             raise TypeError("Selected UI element does not expose a writable UI Automation value")
     else:
-        raise ValueError("action must be click, double_click, right_click, focus, invoke, toggle, select, or set_text")
-    return {"hwnd": handle, "action": act, "selected_index": idx, "element": _uia_row(wrapper, 0), "match_count": len(matches)}
+        raise ValueError("action must be click, double_click, right_click, focus, invoke, toggle, select, set_text, expand, collapse, scroll_into_view, or set_value")
+    try:
+        element = _uia_row(wrapper, 0)
+    except Exception:
+        element = {"unavailable_after_action": True}
+    return {"hwnd": handle, "action": act, "selected_index": idx, "element": element, "match_count": len(matches)}
 
 
 @mcp.tool(
@@ -1474,6 +1603,7 @@ def act_on_ui_element(
     description="Read text/value content from a UI Automation element selected by name/type/automation ID.",
     annotations=READ,
 )
+@_uia_call
 def read_ui_element_text(
     hwnd: int = 0,
     name: str = "",
@@ -1489,6 +1619,8 @@ def read_ui_element_text(
     if idx < 0 or idx >= len(matches):
         raise IndexError(f"index {idx} is out of range for {len(matches)} match(es)")
     wrapper = matches[idx]
+    if _uia_row(wrapper, 0).get("is_password"):
+        return {"hwnd": handle, "text": "[password field]", "redacted": True, "truncated": False}
     candidates: list[tuple[str, str]] = []
     try:
         candidates.append(("value_pattern", str(wrapper.iface_value.CurrentValue)))
@@ -1686,5 +1818,25 @@ def hash_file(path: str, algorithm: str = "sha256") -> dict[str, Any]:
     return {"path": str(p), "algorithm": algo, "digest": digest.hexdigest(), "size_bytes": p.stat().st_size}
 
 
+import tools_v3 as _extras
+
+_extras.register(mcp, sys.modules[__name__])
+
+import video as _video
+_video.register(mcp, sys.modules[__name__])
+
+import diagnostics as _diagnostics
+_diagnostics.register(mcp, sys.modules[__name__])
+
+
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    if "--self-test" in sys.argv:
+        import asyncio
+        async def report():
+            items = await mcp.list_tools()
+            print(json.dumps({"ok": True, "version": "1.2.0", "tool_count": len(items),
+                              "tools": [{"name": item.name, "title": item.title, "description": item.description,
+                                         "input_schema": item.input_schema} for item in items]}, ensure_ascii=True))
+        asyncio.run(report())
+    else:
+        mcp.run(transport="stdio")

@@ -1,0 +1,2610 @@
+{
+  "ok": true,
+  "version": "1.2.0",
+  "tool_count": 85,
+  "tools": [
+    {
+      "name": "get_system_info",
+      "title": "Get system information",
+      "description": "Inspect Windows, Python, CPU, memory, hostname, user, and configured MCP roots.",
+      "input_schema": {
+        "properties": {},
+        "title": "get_system_infoArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_drives",
+      "title": "List drives",
+      "description": "List mounted Windows drives and filesystems.",
+      "input_schema": {
+        "properties": {},
+        "title": "list_drivesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_directory",
+      "title": "List directory",
+      "description": "List files and folders with metadata, pagination, wildcard filtering, and name/size/modified sorting.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "default": ".",
+            "title": "Path",
+            "type": "string"
+          },
+          "max_entries": {
+            "default": 500,
+            "title": "Max Entries",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "glob_pattern": {
+            "default": "*",
+            "title": "Glob Pattern",
+            "type": "string"
+          },
+          "sort_by": {
+            "default": "name",
+            "title": "Sort By",
+            "type": "string"
+          },
+          "descending": {
+            "default": false,
+            "title": "Descending",
+            "type": "boolean"
+          }
+        },
+        "title": "list_directoryArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "stat_path",
+      "title": "Stat path",
+      "description": "Inspect metadata for one file or directory.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "stat_pathArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "read_text_file",
+      "title": "Read text file",
+      "description": "Read a text file with BOM detection, line ranges, encoding selection, and SHA-256 for guarded edits.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "start_line": {
+            "default": 1,
+            "title": "Start Line",
+            "type": "integer"
+          },
+          "end_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "End Line"
+          },
+          "encoding": {
+            "default": "auto",
+            "title": "Encoding",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "read_text_fileArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "search_text",
+      "title": "Search text",
+      "description": "Search text files for a literal string with exclusions, bounded traversal, Unicode detection, and truncation reporting.",
+      "input_schema": {
+        "properties": {
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "glob_pattern": {
+            "default": "*",
+            "title": "Glob Pattern",
+            "type": "string"
+          },
+          "case_sensitive": {
+            "default": false,
+            "title": "Case Sensitive",
+            "type": "boolean"
+          },
+          "max_files": {
+            "default": 2000,
+            "title": "Max Files",
+            "type": "integer"
+          },
+          "max_matches": {
+            "default": 200,
+            "title": "Max Matches",
+            "type": "integer"
+          },
+          "exclude_dirs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Exclude Dirs"
+          }
+        },
+        "required": [
+          "root",
+          "query"
+        ],
+        "title": "search_textArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "write_text_file",
+      "title": "Write text file",
+      "description": "Create or overwrite a UTF-8 text file. overwrite must be true to replace an existing file.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "overwrite": {
+            "default": false,
+            "title": "Overwrite",
+            "type": "boolean"
+          },
+          "create_parents": {
+            "default": true,
+            "title": "Create Parents",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "title": "write_text_fileArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "replace_in_file",
+      "title": "Replace text in file",
+      "description": "Replace exact text in a UTF-8 file. Useful for focused code edits.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "old_text": {
+            "title": "Old Text",
+            "type": "string"
+          },
+          "new_text": {
+            "title": "New Text",
+            "type": "string"
+          },
+          "max_replacements": {
+            "default": 1,
+            "title": "Max Replacements",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "old_text",
+          "new_text"
+        ],
+        "title": "replace_in_fileArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "move_path",
+      "title": "Move path",
+      "description": "Move or rename a file or directory. Set overwrite=true only when replacement is intended.",
+      "input_schema": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          },
+          "overwrite": {
+            "default": false,
+            "title": "Overwrite",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "destination"
+        ],
+        "title": "move_pathArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "delete_path",
+      "title": "Delete path",
+      "description": "Delete a file, or a directory when recursive=true. Configured allowed roots themselves cannot be deleted.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "recursive": {
+            "default": false,
+            "title": "Recursive",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "delete_pathArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "run_powershell",
+      "title": "Run PowerShell",
+      "description": "Run PowerShell with UTF-8 output and process-tree cleanup on timeout. For long commands use start_job.",
+      "input_schema": {
+        "properties": {
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "cwd": {
+            "default": "",
+            "title": "Cwd",
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Timeout Seconds"
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "title": "run_powershellArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_processes",
+      "title": "List processes",
+      "description": "List running processes with PID, name, executable path, and username when available.",
+      "input_schema": {
+        "properties": {
+          "name_filter": {
+            "default": "",
+            "title": "Name Filter",
+            "type": "string"
+          },
+          "max_entries": {
+            "default": 500,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "title": "list_processesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "start_process",
+      "title": "Start process",
+      "description": "Start a local executable with arguments. This does not invoke a shell.",
+      "input_schema": {
+        "properties": {
+          "executable": {
+            "title": "Executable",
+            "type": "string"
+          },
+          "arguments": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Arguments"
+          },
+          "cwd": {
+            "default": "",
+            "title": "Cwd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "executable"
+        ],
+        "title": "start_processArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "stop_process",
+      "title": "Stop process",
+      "description": "Terminate a process by PID. Set force=true to kill it immediately.",
+      "input_schema": {
+        "properties": {
+          "pid": {
+            "title": "Pid",
+            "type": "integer"
+          },
+          "force": {
+            "default": false,
+            "title": "Force",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pid"
+        ],
+        "title": "stop_processArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_monitors",
+      "title": "List monitors",
+      "description": "List connected displays with desktop coordinates, work areas, and primary-display status.",
+      "input_schema": {
+        "properties": {},
+        "title": "list_monitorsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "take_screenshot",
+      "title": "Take screen snapshot",
+      "description": "Capture desktop, monitor, window, or region as MCP image content. Supports resizing with an exact screen-coordinate mapping and optional file saving.",
+      "input_schema": {
+        "properties": {
+          "target": {
+            "default": "desktop",
+            "title": "Target",
+            "type": "string"
+          },
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "monitor_index": {
+            "default": 0,
+            "title": "Monitor Index",
+            "type": "integer"
+          },
+          "save_path": {
+            "default": "",
+            "title": "Save Path",
+            "type": "string"
+          },
+          "image_format": {
+            "default": "png",
+            "title": "Image Format",
+            "type": "string"
+          },
+          "jpeg_quality": {
+            "default": 90,
+            "title": "Jpeg Quality",
+            "type": "integer"
+          },
+          "x": {
+            "default": 0,
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "default": 0,
+            "title": "Y",
+            "type": "integer"
+          },
+          "width": {
+            "default": 0,
+            "title": "Width",
+            "type": "integer"
+          },
+          "height": {
+            "default": 0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "max_width": {
+            "default": 0,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 0,
+            "title": "Max Height",
+            "type": "integer"
+          },
+          "overwrite": {
+            "default": false,
+            "title": "Overwrite",
+            "type": "boolean"
+          }
+        },
+        "title": "take_screenshotArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_windows",
+      "title": "List open windows",
+      "description": "List top-level Windows app windows with HWND, title, process, state, and screen rectangle.",
+      "input_schema": {
+        "properties": {
+          "visible_only": {
+            "default": true,
+            "title": "Visible Only",
+            "type": "boolean"
+          },
+          "title_filter": {
+            "default": "",
+            "title": "Title Filter",
+            "type": "string"
+          },
+          "process_filter": {
+            "default": "",
+            "title": "Process Filter",
+            "type": "string"
+          },
+          "max_entries": {
+            "default": 300,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "title": "list_windowsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_window_info",
+      "title": "Get window information",
+      "description": "Inspect one top-level window by HWND. Use hwnd=0 for the current foreground window.",
+      "input_schema": {
+        "properties": {
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          }
+        },
+        "title": "get_window_infoArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "focus_window",
+      "title": "Focus window",
+      "description": "Restore and bring a window to the foreground by HWND.",
+      "input_schema": {
+        "properties": {
+          "hwnd": {
+            "title": "Hwnd",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hwnd"
+        ],
+        "title": "focus_windowArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "set_window_state",
+      "title": "Set window state",
+      "description": "Minimize, maximize, restore, show, hide, or request close for a window by HWND.",
+      "input_schema": {
+        "properties": {
+          "hwnd": {
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "action": {
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hwnd",
+          "action"
+        ],
+        "title": "set_window_stateArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "move_resize_window",
+      "title": "Move or resize window",
+      "description": "Move and resize a top-level window using screen coordinates.",
+      "input_schema": {
+        "properties": {
+          "hwnd": {
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "x": {
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "repaint": {
+            "default": true,
+            "title": "Repaint",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hwnd",
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "move_resize_windowArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_cursor_position",
+      "title": "Get cursor position",
+      "description": "Return the current mouse cursor position in virtual desktop coordinates.",
+      "input_schema": {
+        "properties": {},
+        "title": "get_cursor_positionArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "move_cursor",
+      "title": "Move cursor",
+      "description": "Move the mouse cursor to absolute virtual desktop coordinates.",
+      "input_schema": {
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "move_cursorArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "click_mouse",
+      "title": "Click mouse",
+      "description": "Click a mouse button at the current cursor position or optional absolute coordinates.",
+      "input_schema": {
+        "properties": {
+          "button": {
+            "default": "left",
+            "title": "Button",
+            "type": "string"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Y"
+          },
+          "clicks": {
+            "default": 1,
+            "title": "Clicks",
+            "type": "integer"
+          },
+          "interval_ms": {
+            "default": 80,
+            "title": "Interval Ms",
+            "type": "integer"
+          }
+        },
+        "title": "click_mouseArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "scroll_mouse",
+      "title": "Scroll mouse",
+      "description": "Scroll the mouse wheel. Positive notches scroll up; negative notches scroll down.",
+      "input_schema": {
+        "properties": {
+          "notches": {
+            "title": "Notches",
+            "type": "integer"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Y"
+          }
+        },
+        "required": [
+          "notches"
+        ],
+        "title": "scroll_mouseArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "drag_mouse",
+      "title": "Drag mouse",
+      "description": "Drag a mouse button from one screen coordinate to another.",
+      "input_schema": {
+        "properties": {
+          "start_x": {
+            "title": "Start X",
+            "type": "integer"
+          },
+          "start_y": {
+            "title": "Start Y",
+            "type": "integer"
+          },
+          "end_x": {
+            "title": "End X",
+            "type": "integer"
+          },
+          "end_y": {
+            "title": "End Y",
+            "type": "integer"
+          },
+          "button": {
+            "default": "left",
+            "title": "Button",
+            "type": "string"
+          },
+          "duration_ms": {
+            "default": 300,
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "steps": {
+            "default": 20,
+            "title": "Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_x",
+          "start_y",
+          "end_x",
+          "end_y"
+        ],
+        "title": "drag_mouseArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "press_hotkey",
+      "title": "Press keyboard hotkey",
+      "description": "Press a key or key combination such as ['ctrl','shift','s'] using Win32 virtual keys.",
+      "input_schema": {
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keys",
+            "type": "array"
+          },
+          "presses": {
+            "default": 1,
+            "title": "Presses",
+            "type": "integer"
+          },
+          "interval_ms": {
+            "default": 80,
+            "title": "Interval Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "title": "press_hotkeyArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "type_text",
+      "title": "Type text",
+      "description": "Type literal Unicode text into the currently focused application.",
+      "input_schema": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "interval_ms": {
+            "default": 0,
+            "title": "Interval Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "type_textArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_clipboard_text",
+      "title": "Get clipboard text",
+      "description": "Read Unicode text currently stored in the Windows clipboard.",
+      "input_schema": {
+        "properties": {},
+        "title": "get_clipboard_textArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "set_clipboard_text",
+      "title": "Set clipboard text",
+      "description": "Replace the Windows clipboard contents with Unicode text.",
+      "input_schema": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "set_clipboard_textArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_window_ui",
+      "title": "Inspect window UI",
+      "description": "Inspect the UI Automation control tree of a window, including names, control types, automation IDs, classes, and rectangles.",
+      "input_schema": {
+        "properties": {
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "max_depth": {
+            "default": 4,
+            "title": "Max Depth",
+            "type": "integer"
+          },
+          "max_elements": {
+            "default": 400,
+            "title": "Max Elements",
+            "type": "integer"
+          }
+        },
+        "title": "inspect_window_uiArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "find_ui_elements",
+      "title": "Find UI elements",
+      "description": "Find UI Automation controls inside a window by name substring, control type, and/or exact automation ID.",
+      "input_schema": {
+        "properties": {
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "control_type": {
+            "default": "",
+            "title": "Control Type",
+            "type": "string"
+          },
+          "automation_id": {
+            "default": "",
+            "title": "Automation Id",
+            "type": "string"
+          },
+          "max_matches": {
+            "default": 50,
+            "title": "Max Matches",
+            "type": "integer"
+          }
+        },
+        "title": "find_ui_elementsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "act_on_ui_element",
+      "title": "Act on UI element",
+      "description": "Act on a UI selector: click, double_click, right_click, focus, invoke, toggle, select, set_text, expand, collapse, scroll_into_view, or set_value.",
+      "input_schema": {
+        "properties": {
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "action": {
+            "default": "click",
+            "title": "Action",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "control_type": {
+            "default": "",
+            "title": "Control Type",
+            "type": "string"
+          },
+          "automation_id": {
+            "default": "",
+            "title": "Automation Id",
+            "type": "string"
+          },
+          "index": {
+            "default": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "value": {
+            "default": "",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "title": "act_on_ui_elementArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "read_ui_element_text",
+      "title": "Read UI element text",
+      "description": "Read text/value content from a UI Automation element selected by name/type/automation ID.",
+      "input_schema": {
+        "properties": {
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "control_type": {
+            "default": "",
+            "title": "Control Type",
+            "type": "string"
+          },
+          "automation_id": {
+            "default": "",
+            "title": "Automation Id",
+            "type": "string"
+          },
+          "index": {
+            "default": 0,
+            "title": "Index",
+            "type": "integer"
+          }
+        },
+        "title": "read_ui_element_textArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_process_details",
+      "title": "Get process details",
+      "description": "Inspect one process including command line, working directory, resource use, open files, and internet sockets when accessible.",
+      "input_schema": {
+        "properties": {
+          "pid": {
+            "title": "Pid",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pid"
+        ],
+        "title": "get_process_detailsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_resource_snapshot",
+      "title": "Get system resource snapshot",
+      "description": "Inspect current CPU, memory, swap, disk, boot time, battery, and network I/O statistics.",
+      "input_schema": {
+        "properties": {},
+        "title": "get_resource_snapshotArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_installed_apps",
+      "title": "List installed applications",
+      "description": "List applications registered in Windows uninstall registry keys, optionally filtered by display name.",
+      "input_schema": {
+        "properties": {
+          "name_filter": {
+            "default": "",
+            "title": "Name Filter",
+            "type": "string"
+          },
+          "max_entries": {
+            "default": 1000,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "title": "list_installed_appsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_windows_services",
+      "title": "List Windows services",
+      "description": "List Windows services with status, start type, account, and binary path when accessible.",
+      "input_schema": {
+        "properties": {
+          "name_filter": {
+            "default": "",
+            "title": "Name Filter",
+            "type": "string"
+          },
+          "max_entries": {
+            "default": 1000,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "title": "list_windows_servicesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "hash_file",
+      "title": "Hash file",
+      "description": "Compute a cryptographic hash for a file inside the configured filesystem roots.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "algorithm": {
+            "default": "sha256",
+            "title": "Algorithm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "hash_fileArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_server_status",
+      "title": "Server status",
+      "description": "Inspect server version, permissions, available capabilities, dependency versions, and configured limits.",
+      "input_schema": {
+        "properties": {},
+        "title": "get_server_statusArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "create_directory",
+      "title": "Create directory",
+      "description": "Create a directory and optional missing parents inside the configured roots.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "parents": {
+            "default": true,
+            "title": "Parents",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "create_directoryArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "find_files",
+      "title": "Find files by name",
+      "description": "Find files and directories with a wildcard pattern, exclusions, and bounded traversal; skips reparse points.",
+      "input_schema": {
+        "properties": {
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "pattern": {
+            "default": "*",
+            "title": "Pattern",
+            "type": "string"
+          },
+          "kind": {
+            "default": "any",
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_results": {
+            "default": 200,
+            "title": "Max Results",
+            "type": "integer"
+          },
+          "exclude_dirs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Exclude Dirs"
+          },
+          "max_entries": {
+            "default": 100000,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "root"
+        ],
+        "title": "find_filesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "copy_path",
+      "title": "Copy file or directory",
+      "description": "Copy a file atomically or a directory to a new destination. File replacement requires overwrite=true.",
+      "input_schema": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          },
+          "overwrite": {
+            "default": false,
+            "title": "Overwrite",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "destination"
+        ],
+        "title": "copy_pathArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "read_file_chunk",
+      "title": "Read binary file chunk",
+      "description": "Read a bounded base64 chunk at a byte offset, with a chunk SHA-256 and next offset. Supports large files.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "length": {
+            "default": 262144,
+            "title": "Length",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "read_file_chunkArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "write_file_chunk",
+      "title": "Write binary file chunk",
+      "description": "Upload base64 bytes in chunks. Appending requires the next byte offset; replacing bytes requires overwrite=true.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "overwrite": {
+            "default": false,
+            "title": "Overwrite",
+            "type": "boolean"
+          },
+          "expected_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Size"
+          },
+          "truncate": {
+            "default": false,
+            "title": "Truncate",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "data"
+        ],
+        "title": "write_file_chunkArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "edit_file",
+      "title": "Apply exact file edits",
+      "description": "Validate all exact replacements before an atomic write. Supports expected SHA-256, expected counts, encoding, and dry-run.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "edits": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Edits",
+            "type": "array"
+          },
+          "expected_sha256": {
+            "default": "",
+            "title": "Expected Sha256",
+            "type": "string"
+          },
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "encoding": {
+            "default": "utf-8",
+            "title": "Encoding",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "edits"
+        ],
+        "title": "edit_fileArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "tail_file",
+      "title": "Tail log file",
+      "description": "Read the last lines of a large text file without loading the entire file.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "lines": {
+            "default": 100,
+            "title": "Lines",
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 262144,
+            "title": "Max Bytes",
+            "type": "integer"
+          },
+          "encoding": {
+            "default": "utf-8",
+            "title": "Encoding",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "tail_fileArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "create_archive",
+      "title": "Create ZIP archive",
+      "description": "Compress a file or directory to ZIP with optional exclusions, configured entry/size limits, and atomic publication.",
+      "input_schema": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          },
+          "overwrite": {
+            "default": false,
+            "title": "Overwrite",
+            "type": "boolean"
+          },
+          "exclude_dirs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Exclude Dirs"
+          }
+        },
+        "required": [
+          "source",
+          "destination"
+        ],
+        "title": "create_archiveArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "extract_archive",
+      "title": "Extract ZIP archive",
+      "description": "Extract a ZIP into a new directory after path, link, duplicate, and decompressed-size validation.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "destination"
+        ],
+        "title": "extract_archiveArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "recycle_path",
+      "title": "Move path to Recycle Bin",
+      "description": "Ask Windows to move a file or directory to the Recycle Bin. Protects configured roots and their ancestors.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "recycle_pathArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "run_command",
+      "title": "Run executable with captured output",
+      "description": "Run an executable without a shell. Capture bounded UTF-8 output and clean up its process tree on timeout.",
+      "input_schema": {
+        "properties": {
+          "executable": {
+            "title": "Executable",
+            "type": "string"
+          },
+          "arguments": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Arguments"
+          },
+          "cwd": {
+            "default": "",
+            "title": "Cwd",
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "default": 30,
+            "title": "Timeout Seconds",
+            "type": "integer"
+          },
+          "env": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Env"
+          }
+        },
+        "required": [
+          "executable"
+        ],
+        "title": "run_commandArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "start_job",
+      "title": "Start background job",
+      "description": "Start a managed PowerShell/cmd command or executable. Returns immediately with job_id. Use get_job for output and write_job_input for stdin.",
+      "input_schema": {
+        "properties": {
+          "command": {
+            "default": "",
+            "title": "Command",
+            "type": "string"
+          },
+          "shell": {
+            "default": "powershell",
+            "title": "Shell",
+            "type": "string"
+          },
+          "executable": {
+            "default": "",
+            "title": "Executable",
+            "type": "string"
+          },
+          "arguments": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Arguments"
+          },
+          "cwd": {
+            "default": "",
+            "title": "Cwd",
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "default": 3600,
+            "title": "Timeout Seconds",
+            "type": "integer"
+          },
+          "env": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Env"
+          }
+        },
+        "title": "start_jobArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_job",
+      "title": "Read background job output",
+      "description": "Poll a job with separate stdout/stderr byte offsets. Returns next offsets and reports dropped output. Optional wait is capped at 10 seconds.",
+      "input_schema": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "stdout_offset": {
+            "default": 0,
+            "title": "Stdout Offset",
+            "type": "integer"
+          },
+          "stderr_offset": {
+            "default": 0,
+            "title": "Stderr Offset",
+            "type": "integer"
+          },
+          "max_bytes": {
+            "default": 65536,
+            "title": "Max Bytes",
+            "type": "integer"
+          },
+          "wait_seconds": {
+            "default": 0,
+            "title": "Wait Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "get_jobArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_jobs",
+      "title": "List managed jobs",
+      "description": "List running and retained completed jobs. Finished jobs expire automatically from bounded history.",
+      "input_schema": {
+        "properties": {},
+        "title": "list_jobsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "write_job_input",
+      "title": "Send background job input",
+      "description": "Send UTF-8 text to a managed job and optionally close stdin. Limited to 4096 bytes per call.",
+      "input_schema": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "close_stdin": {
+            "default": false,
+            "title": "Close Stdin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "write_job_inputArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "cancel_job",
+      "title": "Cancel background job",
+      "description": "Cancel a managed job and terminate its Windows Job Object process tree.",
+      "input_schema": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "cancel_jobArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "forget_job",
+      "title": "Forget completed job",
+      "description": "Remove a completed job and its captured output from history. Running jobs must first finish or be cancelled.",
+      "input_schema": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "forget_jobArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_network_adapters",
+      "title": "Inspect network adapters",
+      "description": "List local network adapters, addresses, connection state, speed, MTU, and I/O counters.",
+      "input_schema": {
+        "properties": {},
+        "title": "get_network_adaptersArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_network_connections",
+      "title": "Inspect network sockets",
+      "description": "List TCP/UDP sockets with optional PID, port, or state filters and owning process names.",
+      "input_schema": {
+        "properties": {
+          "pid": {
+            "default": 0,
+            "title": "Pid",
+            "type": "integer"
+          },
+          "port": {
+            "default": 0,
+            "title": "Port",
+            "type": "integer"
+          },
+          "status": {
+            "default": "",
+            "title": "Status",
+            "type": "string"
+          },
+          "max_entries": {
+            "default": 300,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "title": "list_network_connectionsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "test_tcp_connection",
+      "title": "Test TCP connection",
+      "description": "Attempt a TCP connection to a host and port with a bounded socket timeout and elapsed timing.",
+      "input_schema": {
+        "properties": {
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "port": {
+            "title": "Port",
+            "type": "integer"
+          },
+          "timeout_seconds": {
+            "default": 3,
+            "title": "Timeout Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "host",
+          "port"
+        ],
+        "title": "test_tcp_connectionArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_event_logs",
+      "title": "Read Windows event logs",
+      "description": "Read recent Application, System, Security, or Setup events with severity/provider filters. OS permissions apply.",
+      "input_schema": {
+        "properties": {
+          "log_name": {
+            "default": "Application",
+            "title": "Log Name",
+            "type": "string"
+          },
+          "levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Levels"
+          },
+          "provider": {
+            "default": "",
+            "title": "Provider",
+            "type": "string"
+          },
+          "hours": {
+            "default": 24,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "max_entries": {
+            "default": 50,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "title": "get_event_logsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "control_service",
+      "title": "Control Windows service",
+      "description": "Start, stop, or restart one exact Windows service. Requires appropriate Windows permissions.",
+      "input_schema": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "action": {
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "action"
+        ],
+        "title": "control_serviceArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "git_status",
+      "title": "Inspect Git working tree",
+      "description": "Read repository branch, staged/unstaged changes, untracked paths, and rename sources. Performs no fetch or mutation.",
+      "input_schema": {
+        "properties": {
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo"
+        ],
+        "title": "git_statusArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "git_diff",
+      "title": "Read Git diff",
+      "description": "Read staged or unstaged changes, optionally restricted to literal repository paths or a diff summary.",
+      "input_schema": {
+        "properties": {
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          },
+          "paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Paths"
+          },
+          "staged": {
+            "default": false,
+            "title": "Staged",
+            "type": "boolean"
+          },
+          "stat_only": {
+            "default": false,
+            "title": "Stat Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "repo"
+        ],
+        "title": "git_diffArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "git_log",
+      "title": "Read Git history",
+      "description": "Read recent commit hashes, authors, dates, and subjects from a local repository.",
+      "input_schema": {
+        "properties": {
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          },
+          "max_entries": {
+            "default": 20,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "repo"
+        ],
+        "title": "git_logArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "wait_for_window",
+      "title": "Wait for window",
+      "description": "Poll for a window matching a title or process filter, up to 30 seconds.",
+      "input_schema": {
+        "properties": {
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "process": {
+            "default": "",
+            "title": "Process",
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "default": 10,
+            "title": "Timeout Seconds",
+            "type": "number"
+          },
+          "visible_only": {
+            "default": true,
+            "title": "Visible Only",
+            "type": "boolean"
+          }
+        },
+        "title": "wait_for_windowArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "wait_for_ui_element",
+      "title": "Wait for UI element",
+      "description": "Poll a UI Automation selector until it exists, is visible, is enabled, or is absent. Uses the given HWND or foreground window.",
+      "input_schema": {
+        "properties": {
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "control_type": {
+            "default": "",
+            "title": "Control Type",
+            "type": "string"
+          },
+          "automation_id": {
+            "default": "",
+            "title": "Automation Id",
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "default": 10,
+            "title": "Timeout Seconds",
+            "type": "number"
+          },
+          "state": {
+            "default": "exists",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "title": "wait_for_ui_elementArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_ui_at_point",
+      "title": "Inspect UI at screen point",
+      "description": "Inspect the UI Automation element at an absolute virtual desktop coordinate.",
+      "input_schema": {
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "get_ui_at_pointArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_desktop_state",
+      "title": "Inspect desktop in one call",
+      "description": "Return open windows, monitors, cursor, foreground UI controls, and an optional compressed desktop screenshot with coordinate metadata.",
+      "input_schema": {
+        "properties": {
+          "include_screenshot": {
+            "default": true,
+            "title": "Include Screenshot",
+            "type": "boolean"
+          },
+          "include_ui": {
+            "default": true,
+            "title": "Include Ui",
+            "type": "boolean"
+          },
+          "max_elements": {
+            "default": 100,
+            "title": "Max Elements",
+            "type": "integer"
+          }
+        },
+        "title": "get_desktop_stateArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "open_path",
+      "title": "Open file or folder",
+      "description": "Open an existing local file or folder in its Windows default application.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "open_pathArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_video",
+      "title": "Inspect video",
+      "description": "Read local video metadata, duration, resolution, average FPS, codec and audio stream count.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "inspect_videoArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_video_frames",
+      "title": "Extract video frames",
+      "description": "Return up to eight timestamped JPEG images from a local video; seek by time or use exact zero-based frame indices (first 3600 frames).",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "start_seconds": {
+            "default": 0,
+            "title": "Start Seconds",
+            "type": "number"
+          },
+          "count": {
+            "default": 4,
+            "title": "Count",
+            "type": "integer"
+          },
+          "interval_seconds": {
+            "default": 0.25,
+            "title": "Interval Seconds",
+            "type": "number"
+          },
+          "frame_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Frame Index"
+          },
+          "frame_step": {
+            "default": 1,
+            "title": "Frame Step",
+            "type": "integer"
+          },
+          "max_width": {
+            "default": 960,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 540,
+            "title": "Max Height",
+            "type": "integer"
+          },
+          "jpeg_quality": {
+            "default": 80,
+            "title": "Jpeg Quality",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "get_video_framesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "capture_screen_video",
+      "title": "Record screen video",
+      "description": "Explicitly record a visible desktop, monitor, window or region to MP4 for up to 30 seconds; no audio. Requires screenshot and file-write permissions.",
+      "input_schema": {
+        "properties": {
+          "save_path": {
+            "title": "Save Path",
+            "type": "string"
+          },
+          "duration_seconds": {
+            "default": 5,
+            "title": "Duration Seconds",
+            "type": "number"
+          },
+          "fps": {
+            "default": 15,
+            "title": "Fps",
+            "type": "integer"
+          },
+          "target": {
+            "default": "desktop",
+            "title": "Target",
+            "type": "string"
+          },
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "monitor_index": {
+            "default": 0,
+            "title": "Monitor Index",
+            "type": "integer"
+          },
+          "x": {
+            "default": 0,
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "default": 0,
+            "title": "Y",
+            "type": "integer"
+          },
+          "width": {
+            "default": 0,
+            "title": "Width",
+            "type": "integer"
+          },
+          "height": {
+            "default": 0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "max_width": {
+            "default": 1280,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 720,
+            "title": "Max Height",
+            "type": "integer"
+          },
+          "overwrite": {
+            "default": false,
+            "title": "Overwrite",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "save_path"
+        ],
+        "title": "capture_screen_videoArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_live_frames",
+      "title": "Capture live frame burst",
+      "description": "Capture up to eight ordered JPEG screen frames with measured timestamps, without saving or starting a persistent stream.",
+      "input_schema": {
+        "properties": {
+          "target": {
+            "default": "desktop",
+            "title": "Target",
+            "type": "string"
+          },
+          "hwnd": {
+            "default": 0,
+            "title": "Hwnd",
+            "type": "integer"
+          },
+          "monitor_index": {
+            "default": 0,
+            "title": "Monitor Index",
+            "type": "integer"
+          },
+          "x": {
+            "default": 0,
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "default": 0,
+            "title": "Y",
+            "type": "integer"
+          },
+          "width": {
+            "default": 0,
+            "title": "Width",
+            "type": "integer"
+          },
+          "height": {
+            "default": 0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "fps": {
+            "default": 5,
+            "title": "Fps",
+            "type": "number"
+          },
+          "count": {
+            "default": 4,
+            "title": "Count",
+            "type": "integer"
+          },
+          "max_width": {
+            "default": 960,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 540,
+            "title": "Max Height",
+            "type": "integer"
+          },
+          "jpeg_quality": {
+            "default": 80,
+            "title": "Jpeg Quality",
+            "type": "integer"
+          }
+        },
+        "title": "get_live_framesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "detect_motion",
+      "title": "Detect video motion",
+      "description": "Sample a local video and report pixel-change fractions, motion timestamps and bounding boxes.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "start_seconds": {
+            "default": 0,
+            "title": "Start Seconds",
+            "type": "number"
+          },
+          "duration_seconds": {
+            "default": 5,
+            "title": "Duration Seconds",
+            "type": "number"
+          },
+          "sample_fps": {
+            "default": 5,
+            "title": "Sample Fps",
+            "type": "number"
+          },
+          "threshold": {
+            "default": 20,
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "min_changed_fraction": {
+            "default": 0.01,
+            "title": "Min Changed Fraction",
+            "type": "number"
+          },
+          "max_width": {
+            "default": 640,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 360,
+            "title": "Max Height",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "detect_motionArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "compare_frames",
+      "title": "Compare frames",
+      "description": "Compare two local images or timestamped video frames; return difference statistics and optional images and mask.",
+      "input_schema": {
+        "properties": {
+          "path_a": {
+            "title": "Path A",
+            "type": "string"
+          },
+          "path_b": {
+            "default": "",
+            "title": "Path B",
+            "type": "string"
+          },
+          "timestamp_a": {
+            "default": 0,
+            "title": "Timestamp A",
+            "type": "number"
+          },
+          "timestamp_b": {
+            "default": 1,
+            "title": "Timestamp B",
+            "type": "number"
+          },
+          "threshold": {
+            "default": 20,
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "max_width": {
+            "default": 960,
+            "title": "Max Width",
+            "type": "integer"
+          },
+          "max_height": {
+            "default": 540,
+            "title": "Max Height",
+            "type": "integer"
+          },
+          "include_images": {
+            "default": true,
+            "title": "Include Images",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path_a"
+        ],
+        "title": "compare_framesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_crash_events",
+      "title": null,
+      "description": "Find Windows application crashes, hangs, and .NET failures, optionally matching an executable name.",
+      "input_schema": {
+        "properties": {
+          "process": {
+            "default": "",
+            "title": "Process",
+            "type": "string"
+          },
+          "hours": {
+            "default": 24,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "max_entries": {
+            "default": 15,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "title": "get_crash_eventsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_authenticode",
+      "title": null,
+      "description": "Check a local file's Authenticode status and signer certificate metadata.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "inspect_authenticodeArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_binary",
+      "title": null,
+      "description": "Inspect a Windows PE binary's architecture, sections, imports, and exports without executing it.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "max_symbols": {
+            "default": 80,
+            "title": "Max Symbols",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "inspect_binaryArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_archive",
+      "title": null,
+      "description": "Page through the central directory of a ZIP-compatible file such as an APK, MSIX, JAR, or ZIP.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "title": "Prefix",
+            "type": "string"
+          },
+          "max_entries": {
+            "default": 100,
+            "title": "Max Entries",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "inspect_archiveArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "inspect_minidump",
+      "title": null,
+      "description": "Read a Windows minidump's metadata, stream directory, and recorded exception without returning memory content.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "inspect_minidumpArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_process_modules",
+      "title": null,
+      "description": "List the DLL and executable paths loaded by a selected local process.",
+      "input_schema": {
+        "properties": {
+          "pid": {
+            "title": "Pid",
+            "type": "integer"
+          },
+          "max_entries": {
+            "default": 150,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pid"
+        ],
+        "title": "list_process_modulesArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_process_tree",
+      "title": null,
+      "description": "List a local process and its descendants with parent IDs and creation times.",
+      "input_schema": {
+        "properties": {
+          "pid": {
+            "title": "Pid",
+            "type": "integer"
+          },
+          "max_entries": {
+            "default": 200,
+            "title": "Max Entries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pid"
+        ],
+        "title": "get_process_treeArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "discover_toolchains",
+      "title": null,
+      "description": "Discover installed development and diagnostics tools without running them.",
+      "input_schema": {
+        "properties": {},
+        "title": "discover_toolchainsArguments",
+        "type": "object"
+      }
+    },
+    {
+      "name": "resolve_dns",
+      "title": null,
+      "description": "Resolve an exact hostname using Windows DNS, with optional IPv4 or IPv6 filtering.",
+      "input_schema": {
+        "properties": {
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "family": {
+            "default": "any",
+            "title": "Family",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host"
+        ],
+        "title": "resolve_dnsArguments",
+        "type": "object"
+      }
+    }
+  ]
+}
