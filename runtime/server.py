@@ -165,7 +165,7 @@ from access import GuardedMCP
 
 mcp = GuardedMCP(
     "windows-mcp",
-    version="1.2.0",
+    version="1.2.1",
     title="Windows PC MCP",
     description="Windows desktop and UI Automation, reliable file editing and binary transfer, archives, managed background jobs, Git, network diagnostics, video analysis, and system tools.",
     instructions=(
@@ -188,7 +188,7 @@ mcp = GuardedMCP(
 def get_system_info() -> dict[str, Any]:
     vm = psutil.virtual_memory()
     return {
-        "server_version": "1.2.0",
+        "server_version": "1.2.1",
         "platform": platform.platform(),
         "system": platform.system(),
         "release": platform.release(),
@@ -1834,7 +1834,7 @@ if __name__ == "__main__":
         import asyncio
         async def report():
             items = await mcp.list_tools()
-            print(json.dumps({"ok": True, "version": "1.2.0", "tool_count": len(items),
+            print(json.dumps({"ok": True, "version": "1.2.1", "tool_count": len(items),
                               "tools": [{"name": item.name, "title": item.title, "description": item.description,
                                          "input_schema": item.input_schema} for item in items]}, ensure_ascii=True))
         asyncio.run(report())
