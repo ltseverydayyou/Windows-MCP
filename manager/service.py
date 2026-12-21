@@ -17,8 +17,8 @@ from .downloads import find_tunnel
 from .runtime import Runtime, is_admin, resource_root, server_command
 from .storage import DEFAULTS, PERMISSIONS, VERSION, Logs, Secrets, Settings, home_path
 
-LINKS = {"gitlab": "https://gitlab.com/ltseverydayyou/Windows-MCP",
-         "release": "https://gitlab.com/ltseverydayyou/Windows-MCP/-/releases/permalink/latest",
+LINKS = {"gitlab": "https://github.com/ltseverydayyou/Windows-MCP",
+         "release": "https://github.com/ltseverydayyou/Windows-MCP/releases/latest",
          "vcredist": "https://aka.ms/vs/17/release/vc_redist.x64.exe",
          "docs": "https://developers.openai.com/api/docs/guides/secure-mcp-tunnels",
          "tunnels": "https://platform.openai.com/settings/organization/tunnels",
