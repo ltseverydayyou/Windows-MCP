@@ -2,7 +2,7 @@
 
 A Windows desktop manager and MCP server with **85 tools**, a secure OpenAI tunnel connection, encrypted credential storage, and configurable permissions.
 
-The manager uses the same dark sidebar, cards, typography, and accent styling as the Roblox MCP Bridge manager. This is a fresh GitLab project with its own history.
+The manager uses the same dark sidebar, cards, typography, and accent styling as the Roblox MCP Bridge manager.
 
 ![Windows MCP Manager](docs/manager.png)
 
@@ -130,7 +130,7 @@ Run tests:
 
 The tests exercise the MCP protocol, permission denial, process-tree cleanup, Unicode, file transfers, edits, ZIP handling, configuration validation, credential encryption/redaction, and default privilege settings. Temporary files and a temporary Git repository are used.
 
-The GitLab build job is manual and requires a Windows runner tagged `windows`; release binaries can also be built on a local Windows PC.
+Build the release ZIP on Windows and publish it with scripts/publish-existing-release.py using an authenticated GitHub CLI.
 
 ## Project files
 
